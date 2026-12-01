@@ -216,7 +216,10 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
     await p.click('#saleSeg button[data-sale="sold"]'); await p.waitForTimeout(150);
     assert.ok(/Продано/.test(await p.textContent("#grid .card .badge")), "sold filter/badge");
     await p.waitForFunction(function () { var d = JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); return d.items["S-900"].data.st === "sold" && d.logs.some(function (l) { return l.entry.action === "sold" && l.entry.code === "S-900"; }); }, null, { timeout: 5000 });
-    await p.click('#saleSeg button[data-sale="all"]');
+    await p.click('#saleSeg button[data-sale="sold"]'); // повторный клик — снова все
+    assert.ok(await p.$eval('#saleSeg button[data-sale="sold"]', function (b) { return b.getAttribute("aria-pressed"); }) === "false", "toggle off failed");
+    assert.strictEqual(await p.$$eval("#segRow .seg", function (n) { return n.length; }), 2);
+    assert.strictEqual(await p.$$eval("#segRow button", function (n) { return n.filter(function (b) { return /^(Все|All) /.test(b.textContent); }).length; }), 1, "two 'All' buttons");
   });
 
   await step("orders tab: open job is listed with 0 pieces, office adds a piece via 'To job' with the number filled in, close job", async function () {

@@ -87,6 +87,8 @@ main{padding:20px 18px 40px;max-width:1280px;margin:0 auto;display:flex;flex-dir
 .st-ok{background:#dcefe5;color:#1f6b4a}
 .st-low{background:#f7e3c4;color:#7a4b0e}
 .st-hold{background:var(--quartz-300);color:var(--granite-800)}
+.segrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.segrow[hidden],.segrow.off{display:none}
 .st-resv{background:#fbe7a6;color:#6b4e00}
 .st-resvOld{background:#f6c9c0;color:#7a1f10}
 .st-sold{background:#cfe8d6;color:#14532d}
@@ -275,17 +277,18 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     <button type="button" class="btn" id="liveClose">Закрыть</button>
   </div>
 
+  <div class="segrow" id="segRow">
   <nav class="seg" id="formSeg" aria-label="Тип">
     <button type="button" data-form="all" aria-pressed="true">Все</button>
     <button type="button" data-form="slab" aria-pressed="false">Целые плиты</button>
     <button type="button" data-form="rest" aria-pressed="false">Остатки</button>
   </nav>
   <nav class="seg" id="saleSeg" aria-label="Продажа">
-    <button type="button" data-sale="all" aria-pressed="true"></button>
     <button type="button" data-sale="free" aria-pressed="false"></button>
     <button type="button" data-sale="resv" aria-pressed="false"></button>
     <button type="button" data-sale="sold" aria-pressed="false"></button>
   </nav>
+  </div>
   <section class="found" id="found" hidden>
     <img id="foundThumb" alt="">
     <p id="foundText"></p>
@@ -481,7 +484,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     });
     Array.prototype.forEach.call(document.querySelectorAll("#saleSeg button"), function (b) {
       var k = b.getAttribute("data-sale");
-      b.textContent = (k === "all" ? SLs.all : k === "free" ? SLs.free : k === "resv" ? SLs.resvF : SLs.soldF) + " · " + scount[k];
+      b.textContent = (k === "free" ? SLs.free : k === "resv" ? SLs.resvF : SLs.soldF) + " · " + scount[k];
       b.setAttribute("aria-pressed", String(saleFilter === k));
     });
     var segBtns = document.querySelectorAll("#formSeg button");
@@ -656,7 +659,8 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
   }
   document.getElementById("saleSeg").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
-    saleFilter = b.getAttribute("data-sale");
+    var k = b.getAttribute("data-sale");
+    saleFilter = saleFilter === k ? "all" : k;
     renderStatic(); renderGrid();
   });
 
@@ -1320,9 +1324,9 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
   };
 
   var stockEls = [document.querySelector(".kpis"), document.querySelector(".toolbar"),
-                  document.getElementById("grid"), document.getElementById("sample"), document.getElementById("saleSeg"),
+                  document.getElementById("grid"), document.getElementById("sample"),
                   document.getElementById("found"), document.getElementById("measure"),
-                  document.getElementById("formSeg")];
+                  document.getElementById("segRow")];
   var ROLES = {
     ru: { admin: "Администратор", staff: "Производство" },
     fr: { admin: "Administrateur", staff: "Production" },
