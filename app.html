@@ -307,6 +307,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
   </section>
   <section class="measure itemwrap" id="itemForm" hidden>
    <div class="iform">
+    <button type="button" class="btn sm" id="iBack"></button>
     <h3 id="iTitle"></h3>
     <p class="mnote" id="iNote"></p>
     <label><span id="iCodeL"></span><input id="iCode" type="text" autocomplete="off"></label>
@@ -1506,6 +1507,9 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
   }
   function setTab(i) {
     currentTab = i;
+    // открытые формы (новый кусок, работа/брак/резерв) закрываются при смене вкладки
+    itemForm.hidden = true;
+    var pf = document.getElementById("pickForm"); if (pf) pf.hidden = true;
     var stock = i === 0;
     stockEls.forEach(function (el) { el.classList.toggle("off", !stock); });
     var box = document.getElementById("view");
@@ -1652,6 +1656,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     document.getElementById("iCellL").textContent = L.cell;
     document.getElementById("iJobL").textContent = L.jobLabel;
     document.getElementById("iMakerL").textContent = L.maker;
+    document.getElementById("iBack").textContent = "← " + ({ ru: "Назад", fr: "Retour", en: "Back", es: "Volver" }[lang] || "Назад");
     document.getElementById("iWL").textContent = L.w;
     document.getElementById("iHL").textContent = L.h;
     document.getElementById("iFormL").textContent = L.form;
@@ -1872,6 +1877,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
 
   document.getElementById("add").addEventListener("click", openItemForm);
   document.getElementById("iCancel").addEventListener("click", function () { itemForm.hidden = true; });
+  document.getElementById("iBack").addEventListener("click", function () { itemForm.hidden = true; });
   document.getElementById("iOk").addEventListener("click", saveItem);
   [iName, iCell, iW, iH].forEach(function (inp) {
     inp.addEventListener("keydown", function (e) { if (e.key === "Enter") saveItem(); });

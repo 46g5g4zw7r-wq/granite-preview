@@ -214,8 +214,10 @@
   }
 
   // Скачать всё; first — первый запуск на этом устройстве: свои локальные записи дописываются на сервер
+  // Есть ли у ключа свои ещё не отправленные изменения (их нельзя затирать скачанными)
+  function isDirty(k) { return !!dirty[k] || !!parse(lsGet("granite.syncDirty"), {})[k]; }
   function pull(first) {
-    var b = getB(), s = snap();
+    var b = getB(), s = snap(), repull = false;
     return Promise.all([b.pullItems(), b.pullLogs(LOG_KEYS[0]), b.pullLogs(LOG_KEYS[1]), b.pullKv(),
       profile && profile.section === "admin" ? b.profiles() : Promise.resolve(null)])
     .then(function (r) {
@@ -225,7 +227,8 @@
       if (first) extraLocal = migrateLocal(parse(lsGet(ITEM_KEY), []), r[0]);
       var paths = items.map(function (x) { return typeof x.img === "string" && x.img.indexOf("photo:") === 0 ? x.img.slice(6) : null; }).filter(Boolean);
       return b.signUrls(paths).then(function (urls) {
-        s[ITEM_KEY] = items.map(function (x) { return Object.assign({}, x); });
+        var keepItems = !first && isDirty(ITEM_KEY);
+        if (keepItems) repull = true; else s[ITEM_KEY] = items.map(function (x) { return Object.assign({}, x); });
         var shown = items.map(function (x) {
           if (typeof x.img === "string" && x.img.indexOf("photo:") === 0) {
             var p = x.img.slice(6), u = urls[p];
@@ -234,9 +237,10 @@
           }
           return x;
         });
-        lsPut(ITEM_KEY, JSON.stringify(shown.concat(extraLocal)));
+        if (!keepItems) lsPut(ITEM_KEY, JSON.stringify(shown.concat(extraLocal)));
         [1, 2].forEach(function (i) {
           var key = LOG_KEYS[i - 1], server = orderLog(key, r[i].map(function (x) { return x.entry; }));
+          if (!first && isDirty(key)) { repull = true; return; }
           s[key] = server.slice();
           var merged = server;
           if (first) {
@@ -247,12 +251,14 @@
         });
         var kv = {}; r[3].forEach(function (x) { kv[x.key] = x.value; });
         DOC_KEYS.forEach(function (k) {
+          if (!first && isDirty(k)) { repull = true; return; }
           if (kv[k] !== undefined) { s[k] = kv[k]; lsPut(k, kv[k]); }
           else if (first && lsGet(k) != null) { s[k] = null; } // локальное значение уйдёт на сервер
           else { s[k] = null; if (!first) lsPut(k, null); }
         });
         if (r[4]) lsPut(STAFF_KEY, JSON.stringify(staffRows(r[4])));
         saveSnap(s);
+        if (repull) setTimeout(schedulePull, 0); // свои изменения сначала уйдут на сервер, потом скачаем ещё раз
         if (first) {
           var p = {}; if (extraLocal.length) p[ITEM_KEY] = 1;
           LOG_KEYS.forEach(function (k) { if (newLogEntries(s[k], parse(lsGet(k), [])).length) p[k] = 1; });

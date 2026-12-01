@@ -54,7 +54,7 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
     await p.waitForSelector("#pw2", { state: "visible", timeout: 5000 });
     await p.fill("#email", "andrey_sazonov@icloud.com");
     await p.fill("#pw", "adminpass1"); await p.fill("#pw2", "adminpass1"); await p.click("#submitBtn");
-    await p.waitForURL(/app\.html\?s=admin/, { timeout: 15000 });
+    await p.waitForURL(/app\.html\?s=admin/, { timeout: 15000 }).catch(async function () { throw new Error("stuck at " + p.url() + " err=" + (await p.textContent("#err").catch(function(){return "?";})) + " mode=" + (await p.textContent("#modeNote").catch(function(){return "?";}))); });
   });
 
   if (!ONLY_HOME) {

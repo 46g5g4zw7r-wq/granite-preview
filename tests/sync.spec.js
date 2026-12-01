@@ -262,7 +262,7 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
     await p.fill("#iCell", "K1"); await p.fill("#iW", "120"); await p.fill("#iH", "60");
     await p.click("#iOk");
     var piece = await p.evaluate(function () { return JSON.parse(localStorage.getItem("granite.items")).filter(function (x) { return x.name === "Calacatta Gold"; })[0]; });
-    assert.ok(piece && piece.maker === "Caesarstone" && piece.addedBy === "Оля" && piece.addedAt, JSON.stringify(piece));
+    assert.ok(piece && piece.maker === "Caesarstone" && piece.addedBy === "Оля" && piece.addedAt, JSON.stringify(piece) + " err=" + (await p.textContent("#iErr")) + " formVisible=" + (await p.isVisible("#itemForm")));
     await p.fill("#search", "caesarstone"); await p.waitForTimeout(200);
     assert.ok((await p.textContent("#grid")).indexOf("Calacatta Gold") >= 0, "search by maker failed");
     assert.ok(/Caesarstone/.test(await p.textContent("#grid .card .meta")), "maker not on card");
@@ -272,6 +272,40 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
     assert.ok(/Производитель/.test(v) && !/Поставщик/.test(v), "column not renamed");
     assert.ok(v.indexOf("Caesarstone") >= 0 && v.indexOf("Calacatta Gold") >= 0 && v.indexOf("Оля") >= 0, "intake row missing: " + v.slice(0, 300));
     assert.ok(v.indexOf("Поставщик 1") < 0, "demo rows still shown");
+  });
+
+  await step("open 'Add piece' form closes when switching tabs and has a Back button at the top", async function () {
+    await openApp("office");
+    await p.click("#add"); await p.waitForSelector("#itemForm:not([hidden])");
+    await p.click("#tabs button:nth-child(2)");
+    assert.ok(!(await p.isVisible("#itemForm")), "form still open after tab switch");
+    assert.ok(/Приход/.test(await p.textContent("#view h2")), "intake view not shown");
+    await p.click("#tabs button:nth-child(1)");
+    await p.click("#add"); await p.waitForSelector("#itemForm:not([hidden])");
+    var box = await p.$eval("#iBack", function (b) { var r = b.getBoundingClientRect(); return { top: r.top, text: b.textContent }; });
+    assert.ok(/Назад/.test(box.text), box.text);
+    await p.click("#iBack");
+    assert.ok(!(await p.isVisible("#itemForm")), "back did not close the form");
+    assert.ok(await p.isVisible("#grid"), "stock not visible after back");
+  });
+
+  await step("a piece added while a slow download is running is not lost", async function () {
+    await openApp("office");
+    await p.evaluate(function () {
+      window.__fakePullDelay = 1500;
+      window.SLAB_BACKEND.upsertItems([]); // чужое изменение → начнётся скачивание
+    });
+    await p.waitForTimeout(1000); // скачивание идёт
+    await p.evaluate(function () {
+      var a = JSON.parse(localStorage.getItem("granite.items") || "[]");
+      a.push({ name: "Во время загрузки", kind: "Гранит", cell: "Z9", code: "S-990", st: "ok", form: "rect", img: "", size: "500 × 500", when: "12:00" });
+      localStorage.setItem("granite.items", JSON.stringify(a));
+    });
+    await p.waitForTimeout(2500);
+    await p.evaluate(function () { window.__fakePullDelay = 0; });
+    var local = await p.evaluate(function () { return JSON.parse(localStorage.getItem("granite.items")).some(function (x) { return x.code === "S-990"; }); });
+    assert.ok(local, "piece vanished from this device");
+    await p.waitForFunction(function () { var d = JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); return !!d.items["S-990"]; }, null, { timeout: 5000 });
   });
 
   await step("no page errors", async function () { assert.deepStrictEqual(errs, []); });

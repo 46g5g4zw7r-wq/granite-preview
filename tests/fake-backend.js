@@ -47,7 +47,9 @@
       },
       pullItems: function () {
         if (!section()) return denied();
-        var d = db(); return Promise.resolve(Object.keys(d.items).map(function (k) { return d.items[k]; }));
+        var d = db(), rows = Object.keys(d.items).map(function (k) { return d.items[k]; });
+        var ms = window.__fakePullDelay || 0; // тесты: медленная сеть
+        return ms ? new Promise(function (r) { setTimeout(function () { r(rows); }, ms); }) : Promise.resolve(rows);
       },
       pullLogs: function (key) {
         if (!section()) return denied();
