@@ -299,6 +299,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     <label><span id="iNameL"></span><input id="iName" type="text" autocomplete="off"></label>
     <label><span id="iKindL"></span><select id="iKind"></select></label>
     <label><span id="iCellL"></span><input id="iCell" type="text" autocomplete="off" placeholder="A-01"></label>
+    <label><span id="iJobL"></span><input id="iJob" type="text" autocomplete="off" maxlength="20" placeholder="4521"></label>
     <label><span id="iWL"></span><input id="iW" type="number" min="0.1" step="0.1" inputmode="decimal"></label>
     <label><span id="iHL"></span><input id="iH" type="number" min="0.1" step="0.1" inputmode="decimal"></label>
     <label><span id="iFormL"></span><select id="iForm"></select></label>
@@ -622,7 +623,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     var pool = (matches || ITEMS).filter(function (x) { return (formFilter === "all" || formOf(x) === formFilter) && x.st !== "job" && x.st !== "brak"; });
     var shown = pool.filter(function (x) {
       var q = query.toLowerCase();
-      return !q || x.name.toLowerCase().indexOf(q) !== -1 || x.cell.toLowerCase().indexOf(q) !== -1 || String(x.code || "").toLowerCase().indexOf(q) !== -1;
+      return !q || x.name.toLowerCase().indexOf(q) !== -1 || x.cell.toLowerCase().indexOf(q) !== -1 || String(x.code || "").toLowerCase().indexOf(q) !== -1 || String(x.jobRef || "").toLowerCase().indexOf(q) !== -1;
     });
     shown.forEach(function (x, i) {
       var c = document.createElement("article");
@@ -659,7 +660,8 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
         acts.parentNode.insertBefore(qcap, acts);
       }
       var mm = x.meas && x.meas.areaFt2 > 0 ? " · " + x.meas.areaFt2 + " " + (MEAS_META[lang] || MEAS_META.ru)[0] + " · " + (MEAS_META[lang] || MEAS_META.ru)[1] + " " + x.meas.innerWIn + "×" + x.meas.innerHIn + "″" : "";
-      c.querySelector(".meta").textContent = (T.kind[x.kind] || x.kind) + " · " + fmtSize(x.size) + " · " + T.cell + " " + x.cell + mm;
+      var jr = x.jobRef ? " · " + ((ITEM_T[lang] || ITEM_T.ru).jobLabel || "№") + " " + x.jobRef : "";
+      c.querySelector(".meta").textContent = (T.kind[x.kind] || x.kind) + " · " + fmtSize(x.size) + " · " + T.cell + " " + x.cell + jr + mm;
       var badge = c.querySelector(".badge");
       badge.textContent = T.st[x.st];
       badge.className = "badge st-" + x.st;
@@ -843,7 +845,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     var parts = String(text).split("|");
     if (parts.length < 2) return null;
     var size = parseLabel(parts[2] || "");
-    return { code: parts[0].trim(), name: (parts[1] || "").trim(), w: size.w, h: size.h, cell: (parts[3] || "").trim() };
+    return { code: parts[0].trim(), name: (parts[1] || "").trim(), w: size.w, h: size.h, cell: (parts[3] || "").trim(), job: (parts[4] || "").trim() };
   }
   // Текст со штрих-кода: название и размеры "W x H" (дюймы; если больше 200 — считаем миллиметрами)
   function parseLabel(v) {
@@ -864,6 +866,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     loadImg(url).then(readCodeFromImage).then(handleScannedText).catch(function () { foundText.textContent = L.noQr; });
   }
   // Общая обработка прочитанного кода: фото или живой сканер
+  window.__slabScan = function (t) { handleScannedText(t); }; // для тестов: тот же путь, что у сканера
   function handleScannedText(raw) {
     var L = ITEM_T[lang] || ITEM_T.ru;
     if (!raw) { found.hidden = false; foundText.textContent = L.noQr; return; }
@@ -879,6 +882,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
         iName.value = pr.name;
         if (pr.w && pr.h) { iW.value = pr.w; iH.value = pr.h; }
         iCell.value = pl ? pl.cell : "";
+        iJob.value = pl ? pl.job : "";
         autoMode = true;
         iErr.textContent = L.auto;
         return;
@@ -1466,6 +1470,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
   };
   var itemForm = document.getElementById("itemForm");
   var iName = document.getElementById("iName"), iKind = document.getElementById("iKind");
+  var iJob = document.getElementById("iJob");
   var iCell = document.getElementById("iCell"), iW = document.getElementById("iW"), iH = document.getElementById("iH");
   var iForm = document.getElementById("iForm"), iPh = document.getElementById("iPh"), iErr = document.getElementById("iErr");
   var pendingImg = "";
@@ -1481,6 +1486,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     document.getElementById("iCodeL").textContent = L.codeL;
     document.getElementById("iKindL").textContent = L.kind;
     document.getElementById("iCellL").textContent = L.cell;
+    document.getElementById("iJobL").textContent = L.jobLabel;
     document.getElementById("iWL").textContent = L.w;
     document.getElementById("iHL").textContent = L.h;
     document.getElementById("iFormL").textContent = L.form;
@@ -1549,7 +1555,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
   function openItemForm() {
     iKind.innerHTML = ""; iForm.innerHTML = "";
     document.getElementById("iCode").value = "";
-    iName.value = ""; iCell.value = ""; iW.value = ""; iH.value = ""; iPh.value = "";
+    iName.value = ""; iCell.value = ""; iJob.value = ""; iW.value = ""; iH.value = ""; iPh.value = "";
     iErr.textContent = ""; pendingImg = ""; pendingMeas = null; autoMode = false;
     document.getElementById("iCands").innerHTML = "";
     itemFormLabels();
@@ -1662,7 +1668,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     var now = new Date();
     var item = {
       name: name, kind: iKind.value, cell: iCell.value.trim() || "—", code: code, st: "ok", form: iForm.value, img: pendingImg,
-      size: sizeText(), meas: pendingMeas || undefined,
+      size: sizeText(), meas: pendingMeas || undefined, jobRef: iJob.value.trim() || undefined,
       when: String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0")
     };
     ADDED.push(item);
@@ -1687,7 +1693,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     var now = new Date();
     var item = {
       name: name, kind: iKind.value, cell: cell, code: codeNow, st: "ok", form: iForm.value, img: pendingImg,
-      size: Math.round(W * 25.4) + " × " + Math.round(H * 25.4), meas: pendingMeas || undefined,
+      size: Math.round(W * 25.4) + " × " + Math.round(H * 25.4), meas: pendingMeas || undefined, jobRef: iJob.value.trim() || undefined,
       when: String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0")
     };
     ADDED.push(item);

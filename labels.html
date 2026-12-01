@@ -47,7 +47,7 @@
 <body>
 <div class="wrap">
   <h1>Печать QR-наклеек</h1>
-  <p class="note">Наклейка 20 × 60 мм, QR 18 мм. Печатайте в масштабе 100 %, без «По размеру страницы». Номера S-001… берутся из счётчика приложения, поэтому повторов не будет. В QR записаны номер, название, размер и ячейка.</p>
+  <p class="note">Наклейка 20 × 60 мм, QR 18 мм. Печатайте в масштабе 100 %, без «По размеру страницы». Номера S-001… берутся из счётчика приложения, поэтому повторов не будет. В QR записаны номер, название, размер, ячейка и номер работы.</p>
 
   <form id="f">
     <label class="full">Название камня (обязательно)
@@ -58,6 +58,9 @@
     </label>
     <label>Ячейка (необязательно)
       <input id="cell" type="text" maxlength="12" placeholder="A-01">
+    </label>
+    <label>Номер работы (необязательно)
+      <input id="job" type="text" maxlength="20" placeholder="4521">
     </label>
     <label>Сколько наклеек
       <input id="count" type="number" min="1" max="50" value="1">
@@ -112,7 +115,7 @@
     return m ? m[1] + "x" + m[2] : "";
   }
   // Payload: code|name|size|cell. Printed: QR, code, name, size, cell.
-  function makeLabel(code, name, size, cell, onReady) {
+  function makeLabel(code, name, size, cell, job, onReady) {
     var box = document.createElement("div");
     box.className = "label";
     var qr = document.createElement("div");
@@ -124,10 +127,11 @@
     box.appendChild(c);
     var t = document.createElement("div");
     t.className = "txt";
-    t.textContent = [name, size ? size + " in" : "", cell ? "яч. " + cell : ""].filter(Boolean).join("\n");
+    t.textContent = [name, size ? size + " in" : "", cell ? "яч. " + cell : "", job ? "Работа " + job : ""].filter(Boolean).join("\n");
     t.style.whiteSpace = "pre-line";
     box.appendChild(t);
-    var payload = [code, cleanPart(name), sizeForQr(size), cleanPart(cell)].join("|");
+    var payload = [code, cleanPart(name), sizeForQr(size), cleanPart(cell), cleanPart(job)].join("|");
+    box.setAttribute("data-payload", payload);
     // 600 px image, 4-module quiet zone, error correction M; shown at 17 mm so it prints sharp
     QRCode.toDataURL(payload, { errorCorrectionLevel: "M", margin: 4, width: 600 }).then(function (url) {
       var img = new Image();
@@ -143,14 +147,14 @@
     err.textContent = "";
     var n = parseInt($("count").value, 10);
     if (!n || n < 1 || n > 50) { err.textContent = "Введите число от 1 до 50."; return; }
-    var name = $("name").value.trim(), size = $("size").value.trim(), cell = $("cell").value.trim();
+    var name = $("name").value.trim(), size = $("size").value.trim(), cell = $("cell").value.trim(), job = $("job").value.trim();
     if (!name) { err.textContent = "Введите название камня: оно печатается на наклейке и попадает в QR."; return; }
     var btn = $("make"); btn.disabled = true;
     takeCodes(n).then(function (codes) {
       btn.disabled = false;
       if (!codes || !codes.length) throw new Error("empty");
       sheet.innerHTML = "";
-      codes.forEach(function (c) { sheet.appendChild(makeLabel(c, name, size, cell)); });
+      codes.forEach(function (c) { sheet.appendChild(makeLabel(c, name, size, cell, job)); });
     }).catch(function () {
       btn.disabled = false;
       err.textContent = "Не удалось получить номера с сервера. Войдите в SlabTrail (Офис или Админ) в этом браузере и проверьте интернет.";

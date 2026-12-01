@@ -99,6 +99,32 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
     assert.strictEqual(d.kv["granite.company"], "Granite Co");
   });
 
+  await step("label with a job number: printed on the label, in the QR, kept on the piece and searchable", async function () {
+    await p.evaluate(function () {
+      Storage.prototype.setItem.call(localStorage, "__fakeUser", JSON.stringify({ id: "u-admin", email: "andrey_sazonov@icloud.com" }));
+    });
+    await p.goto(B + "labels.html");
+    await p.fill("#name", "YESORA"); await p.fill("#size", "126 x 36"); await p.fill("#cell", "A-01"); await p.fill("#job", "4521");
+    await p.click("#make");
+    await p.waitForSelector("#sheet .label[data-payload]", { timeout: 5000 });
+    var lab = await p.$eval("#sheet .label", function (b) { return { text: b.textContent, payload: b.getAttribute("data-payload") }; });
+    assert.ok(/4521/.test(lab.text), "job not printed: " + lab.text);
+    var parts = lab.payload.split("|");
+    assert.strictEqual(parts[4], "4521", lab.payload);
+    // скан этой наклейки в приложении: номер работы попадает в кусок
+    await p.evaluate(function () { sessionStorage.setItem("granite.session", JSON.stringify({ section: "admin", admin: true, email: "andrey_sazonov@icloud.com", name: "" })); });
+    await openApp("shop");
+    await p.evaluate(function (pl) { window.__slabScan(pl); }, lab.payload);
+    await p.waitForSelector("#itemForm:not([hidden])", { timeout: 5000 });
+    assert.strictEqual(await p.inputValue("#iJob"), "4521");
+    await p.click("#iOk");
+    var piece = await p.evaluate(function (c) { return JSON.parse(localStorage.getItem("granite.items")).filter(function (x) { return x.code === c; })[0]; }, parts[0]);
+    assert.ok(piece && piece.jobRef === "4521", JSON.stringify(piece));
+    await openApp("office");
+    await p.fill("#search", "4521"); await p.waitForTimeout(300);
+    assert.ok((await p.textContent("#grid")).indexOf("YESORA") >= 0, "search by job number failed");
+  });
+
   await step("no page errors", async function () { assert.deepStrictEqual(errs, []); });
   await b.close(); srv.kill();
   results.forEach(function (r) { console.log(r); });
