@@ -30,13 +30,13 @@ test("newLogEntries: only entries not seen before, order kept", function () {
   assert.deepStrictEqual(P.newLogEntries([a, b], [c, a, b]), [c]);
   assert.deepStrictEqual(P.newLogEntries([], [a]), [a]);
 });
-test("orderLog: pieceLog newest first, work log oldest first, capped at 300", function () {
+test("orderLog: pieceLog newest first capped at 300; work log oldest first, keeps up to 2000", function () {
   var list = [];
-  for (var i = 0; i < 320; i++) list.push({ time: new Date(Date.UTC(2026, 0, 1, 0, i)).toISOString(), i: i });
+  for (var i = 0; i < 2100; i++) list.push({ time: new Date(Date.UTC(2026, 0, 1, 0, i)).toISOString(), i: i });
   var p = P.orderLog("granite.pieceLog", list);
-  assert.strictEqual(p.length, 300); assert.strictEqual(p[0].i, 319); assert.strictEqual(p[299].i, 20);
+  assert.strictEqual(p.length, 300); assert.strictEqual(p[0].i, 2099); assert.strictEqual(p[299].i, 1800);
   var w = P.orderLog("granite.log", list);
-  assert.strictEqual(w[0].i, 20); assert.strictEqual(w[299].i, 319);
+  assert.strictEqual(w.length, 2000); assert.strictEqual(w[0].i, 100); assert.strictEqual(w[1999].i, 2099);
 });
 test("staffRows: admin hidden, creation order, row shape", function () {
   var rows = P.staffRows([

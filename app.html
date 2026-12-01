@@ -8,6 +8,7 @@
 <script src="vendor/supabase.js"></script>
 <script src="cloud.js"></script>
 <script src="auth.js"></script>
+<script src="stages.js"></script>
 <script>
 // Раздел из адреса: app.html?s=office|shop|admin. Без входа в этот раздел — на главную.
 (function () {
@@ -89,6 +90,8 @@ main{padding:20px 18px 40px;max-width:1280px;margin:0 auto;display:flex;flex-dir
 .st-hold{background:var(--quartz-300);color:var(--granite-800)}
 .segrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .segrow[hidden],.segrow.off{display:none}
+.view-sub{font-size:1rem;margin:18px 0 8px;color:var(--ink)}
+.tbl-row.sub{opacity:.85;font-size:.92em;background:var(--quartz-100)}
 .st-resv{background:#fbe7a6;color:#6b4e00}
 .st-resvOld{background:#f6c9c0;color:#7a1f10}
 .st-sold{background:#cfe8d6;color:#14532d}
@@ -369,7 +372,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
   var DICT = {
     ru: {
       brand: "SlabTrail", role: "Производство", logout: "Выйти",
-      tabs: ["Остатки", "Приход", "Журнал", "Заказы", "Сотрудники", "Каталог"],
+      tabs: ["Остатки", "Приход", "Журнал", "Заказы", "Сотрудники", "Каталог", "Производство"],
       kpi: ["Плит на складе", "Мало на складе", "Приход сегодня"],
       search: "Поиск по названию или ячейке", scan: "Сканировать код", add: "+ Добавить",
       st: { ok: "в наличии", low: "мало", hold: "в резерве", cut: "в распиле" },
@@ -380,7 +383,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     },
     fr: {
       brand: "SlabTrail", role: "Production", logout: "Quitter",
-      tabs: ["Stock", "Entrées", "Journal", "Commandes", "Employés", "Catalogue"],
+      tabs: ["Stock", "Entrées", "Journal", "Commandes", "Employés", "Catalogue", "Production"],
       kpi: ["Plaques en stock", "Stock faible", "Entrées aujourd’hui"],
       search: "Rechercher par nom ou emplacement", scan: "Scanner code", add: "+ Ajouter",
       st: { ok: "en stock", low: "faible", hold: "réservé", cut: "en découpe" },
@@ -391,7 +394,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     },
     en: {
       brand: "SlabTrail", role: "Production", logout: "Sign out",
-      tabs: ["Stock", "Intake", "Journal", "Orders", "Staff", "Catalog"],
+      tabs: ["Stock", "Intake", "Journal", "Orders", "Staff", "Catalog", "Production"],
       kpi: ["Slabs in stock", "Low stock", "Intake today"],
       search: "Search by name or cell", scan: "Scan code", add: "+ Add",
       st: { ok: "in stock", low: "low", hold: "reserved", cut: "cutting" },
@@ -524,6 +527,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
       b.setAttribute("aria-selected", String(i === currentTab));
       b.textContent = name;
       if (SECTION === "office" && i === 4) b.hidden = true;
+      if (SECTION === "shop" && i === 6) b.hidden = true;
       tabs.appendChild(b);
     });
     sectionLabels();
@@ -1127,7 +1131,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
   /* ---------- Испанский ---------- */
   DICT.es = {
     brand: "SlabTrail", role: "Producción", logout: "Salir",
-    tabs: ["Existencias", "Entradas", "Diario", "Pedidos", "Empleados", "Catálogo"],
+    tabs: ["Existencias", "Entradas", "Diario", "Pedidos", "Empleados", "Catálogo", "Producción"],
     kpi: ["Placas en almacén", "Stock bajo", "Entradas hoy"],
     search: "Buscar por nombre o celda", scan: "Escanear código", add: "+ Añadir",
     st: { ok: "en stock", low: "bajo", hold: "reservado", cut: "en corte" },
@@ -1387,8 +1391,11 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
       var list = JSON.parse(localStorage.getItem("granite.log") || "[]");
       return list.slice().reverse().map(function (e) {
         var d = new Date(e.time);
+        var what = e.job && e.stage && window.SlabStages
+          ? (e.ev === "finish" ? "■ " : "▶ ") + window.SlabStages.name(e.stage, lang) + " · № " + e.job
+          : (e.role || ops[e.op] || "");
         return { cells: [d.toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }),
-                         e.role || ops[e.op] || "", "—", "—", e.name || names[e.worker] || ""], src: "l", k: 0 };
+                         what, "—", "—", e.name || names[e.worker] || ""], src: "l", k: 0 };
       });
     } catch (err) { return []; }
   }
@@ -1447,6 +1454,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     var box = document.getElementById("view");
     box.innerHTML = "";
     if (i === 4) { renderStaffView(box); return; }
+    if (i === 6) { renderStatusView(box); return; }
     var h = document.createElement("h2");
     h.className = "view-title";
     h.textContent = V.title;
@@ -1509,6 +1517,93 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     box.appendChild(t);
     if (editable) box.appendChild(addForm(i, V));
   }
+  /* ---------- Статус производства: отметки цеха «Начать / Закончить» по работам и этапам ---------- */
+  var ST_T = {
+    ru: { title: "Статус производства", live: "Сейчас в работе", jobs: "Работы", search: "Номер работы", none: "Пока нет отметок цеха. Цех отмечает работу на странице «Отметка работы».",
+          liveNone: "Сейчас никто не отмечен в работе.", cLive: ["Работа", "Клиент", "Этап", "Кто", "Начал", "Идёт"],
+          cJobs: ["Работа", "Клиент", "Сейчас", "Этапов", "Время работы", "Последнее"], cDet: ["Этап", "Кто", "Начал", "Закончил", "Время"],
+          done: "✓ Готово", waiting: "Ждёт: после «{s}»", running: "идёт", today: "Сегодня", week: "7 дней", all: "Всё", open: "Нажмите на работу, чтобы увидеть этапы" },
+    fr: { title: "Suivi de production", live: "En cours", jobs: "Travaux", search: "Numéro du travail", none: "Aucun pointage pour l’instant. L’atelier pointe sur la page « Pointage du travail ».",
+          liveNone: "Personne n’est en cours de travail.", cLive: ["Travail", "Client", "Étape", "Qui", "Début", "Depuis"],
+          cJobs: ["Travail", "Client", "Maintenant", "Étapes", "Temps de travail", "Dernier"], cDet: ["Étape", "Qui", "Début", "Fin", "Temps"],
+          done: "✓ Terminé", waiting: "En attente : après « {s} »", running: "en cours", today: "Aujourd’hui", week: "7 jours", all: "Tout", open: "Cliquez sur un travail pour voir les étapes" },
+    en: { title: "Production status", live: "In progress now", jobs: "Jobs", search: "Job number", none: "No shop-floor check-ins yet. The shop floor checks in on the “Work check-in” page.",
+          liveNone: "Nobody is checked in right now.", cLive: ["Job", "Client", "Stage", "Who", "Started", "Running"],
+          cJobs: ["Job", "Client", "Now", "Stages", "Work time", "Last"], cDet: ["Stage", "Who", "Started", "Finished", "Time"],
+          done: "✓ Done", waiting: "Waiting: after “{s}”", running: "running", today: "Today", week: "7 days", all: "All", open: "Click a job to see its stages" },
+    es: { title: "Estado de producción", live: "En curso ahora", jobs: "Trabajos", search: "Número de trabajo", none: "Aún no hay registros del taller. El taller registra en la página «Registro de trabajo».",
+          liveNone: "Nadie está registrado ahora.", cLive: ["Trabajo", "Cliente", "Etapa", "Quién", "Inicio", "En curso"],
+          cJobs: ["Trabajo", "Cliente", "Ahora", "Etapas", "Tiempo de trabajo", "Último"], cDet: ["Etapa", "Quién", "Inicio", "Fin", "Tiempo"],
+          done: "✓ Listo", waiting: "En espera: tras «{s}»", running: "en curso", today: "Hoy", week: "7 días", all: "Todo", open: "Pulse un trabajo para ver sus etapas" }
+  };
+  var statusQuery = "", statusPeriod = "week", statusOpen = {};
+  function workLog() { try { return JSON.parse(localStorage.getItem("granite.log") || "[]"); } catch (e) { return []; } }
+  function clientOf(job) {
+    var x = ITEMS.filter(function (y) { return y.job === job && y.jobClient; })[0];
+    return x ? x.jobClient : (job === activeJob && activeClient) || "—";
+  }
+  function fmtT(ms) { return ms ? new Date(ms).toLocaleString(lang === "ru" ? "ru-RU" : lang === "fr" ? "fr-CA" : lang === "es" ? "es-ES" : "en-CA", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—"; }
+  function renderStatusView(box) {
+    var T = ST_T[lang] || ST_T.ru, S = window.SlabStages, now = Date.now();
+    var h = document.createElement("h2"); h.className = "view-title"; h.textContent = T.title; box.appendChild(h);
+    var bar = document.createElement("div"); bar.className = "job-bar";
+    var q = document.createElement("input"); q.type = "search"; q.id = "statusSearch"; q.placeholder = T.search; q.value = statusQuery;
+    var seg = document.createElement("nav"); seg.className = "seg";
+    [["today", T.today], ["week", T.week], ["all", T.all]].forEach(function (p) {
+      var b = document.createElement("button"); b.type = "button"; b.textContent = p[1]; b.setAttribute("aria-pressed", String(statusPeriod === p[0]));
+      b.addEventListener("click", function () { statusPeriod = p[0]; renderView(6); }); seg.appendChild(b);
+    });
+    bar.appendChild(q); bar.appendChild(seg); box.appendChild(bar);
+    var since = statusPeriod === "today" ? new Date(new Date().setHours(0, 0, 0, 0)).getTime() : statusPeriod === "week" ? now - 7 * 86400000 : 0;
+    var all = S.jobs(workLog(), now);
+    function match(j) { return !statusQuery || j.job.toLowerCase().indexOf(statusQuery.toLowerCase()) >= 0; }
+    function table(id, cols, rows, onRow) {
+      var t = document.createElement("div"); t.className = "tbl"; t.id = id;
+      function row(cells, head, attrs) {
+        var r = document.createElement("div"); r.className = "tbl-row" + (head ? " head" : "");
+        r.style.gridTemplateColumns = "repeat(" + cols.length + ", minmax(0, 1fr))";
+        cells.forEach(function (c) { var sp = document.createElement("span"); sp.textContent = c; r.appendChild(sp); });
+        if (attrs) Object.keys(attrs).forEach(function (k) { r.setAttribute(k, attrs[k]); });
+        t.appendChild(r); return r;
+      }
+      row(cols, true);
+      rows.forEach(function (x) { var r = row(x.cells, false, x.attrs); if (onRow) onRow(r, x); });
+      return t;
+    }
+    var h3 = document.createElement("h3"); h3.className = "view-sub"; h3.textContent = T.live; box.appendChild(h3);
+    var liveRows = [];
+    all.filter(match).forEach(function (j) { j.live.forEach(function (s) {
+      liveRows.push({ cells: [j.job, clientOf(j.job), S.name(s.stage, lang), s.who, fmtT(s.start), S.dur(s.ms, lang)] });
+    }); });
+    if (liveRows.length) box.appendChild(table("liveTbl", T.cLive, liveRows));
+    else { var e1 = document.createElement("p"); e1.className = "mnote"; e1.id = "liveTbl"; e1.textContent = T.liveNone; box.appendChild(e1); }
+    var h4 = document.createElement("h3"); h4.className = "view-sub"; h4.textContent = T.jobs; box.appendChild(h4);
+    var shown = all.filter(function (j) { return match(j) && (j.live.length || j.last >= since); });
+    if (!shown.length) { var e2 = document.createElement("p"); e2.className = "mnote"; e2.id = "jobsTbl"; e2.textContent = T.none; box.appendChild(e2); return; }
+    var hint = document.createElement("p"); hint.className = "mnote"; hint.textContent = T.open; box.appendChild(hint);
+    var rows = [];
+    shown.forEach(function (j) {
+      var now1 = j.done ? T.done : j.current ? S.name(j.current, lang) + " · " + T.running : T.waiting.replace("{s}", S.name(j.lastStage, lang));
+      rows.push({ cells: [j.job, clientOf(j.job), now1, String(j.spans.length), S.dur(j.totalMs, lang), fmtT(j.last)], attrs: { "data-job": j.job, "role": "button", "tabindex": "0" }, job: j });
+      if (statusOpen[j.job]) j.spans.forEach(function (s) {
+        rows.push({ cells: ["  " + S.name(s.stage, lang), s.who, fmtT(s.start), s.end ? fmtT(s.end) : T.running, S.dur(s.ms, lang)], attrs: { "class": "tbl-row sub" } });
+      });
+    });
+    box.appendChild(table("jobsTbl", T.cJobs, rows, function (r, x) {
+      if (!x.job) return;
+      r.style.cursor = "pointer";
+      function toggle() { statusOpen[x.job.job] = !statusOpen[x.job.job]; renderView(6); }
+      r.addEventListener("click", toggle);
+      r.addEventListener("keydown", function (e) { if (e.key === "Enter") toggle(); });
+    }));
+    q.addEventListener("input", function () {
+      statusQuery = q.value.trim();
+      var pos = q.selectionStart; renderView(6);
+      var nq = document.getElementById("statusSearch"); if (nq) { nq.focus(); try { nq.setSelectionRange(pos, pos); } catch (e) {} }
+    });
+  }
+  setInterval(function () { if (currentTab === 6 && !document.hidden) renderView(6); }, 30000);
+
   function setTab(i) {
     currentTab = i;
     // открытые формы (новый кусок, работа/брак/резерв) закрываются при смене вкладки

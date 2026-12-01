@@ -332,6 +332,53 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
     await p.click("#jobClose");
   });
 
+  await step("shop worker: start/finish a job stage; admin Production tab shows live work and finished stages with who and time", async function () {
+    await p.evaluate(function () {
+      var raw = Storage.prototype.getItem, set = Storage.prototype.setItem;
+      var d = JSON.parse(raw.call(localStorage, "__fakeDB"));
+      d.users["ivan@staff.slabwise.ca"] = { id: "u-iv", email: "ivan@staff.slabwise.ca", pw: "pass12345" };
+      d.profiles["u-iv"] = { id: "u-iv", email: "ivan@staff.slabwise.ca", name: "Иван", position: "Пильщик", shift: "", section: "shop", must_change: false };
+      set.call(localStorage, "__fakeDB", JSON.stringify(d));
+      set.call(localStorage, "__fakeUser", JSON.stringify({ id: "u-iv", email: "ivan@staff.slabwise.ca" }));
+      sessionStorage.setItem("granite.session", JSON.stringify({ section: "shop", admin: false, email: "ivan@staff.slabwise.ca", name: "Иван", position: "Пильщик" }));
+      localStorage.setItem("granite.lang", "ru");
+    });
+    await p.goto(B + "worker.html");
+    await p.waitForSelector("#startBtn");
+    await p.selectOption("#stage", "cnc1"); await p.fill("#job", "J-500"); await p.click("#startBtn");
+    assert.ok(/Начато/.test(await p.textContent("#done")), await p.textContent("#err"));
+    assert.ok(/J-500/.test(await p.textContent("#liveList")), "not in progress list");
+    await p.click("#startBtn");
+    assert.ok(/Уже идёт/.test(await p.textContent("#err")), "double start allowed");
+    // закрытая работа из прошлого: этап, кто, сколько
+    await p.evaluate(function () {
+      var l = JSON.parse(localStorage.getItem("granite.log") || "[]");
+      var t0 = Date.now() - 3 * 3600000;
+      l.push({ time: new Date(t0).toISOString(), name: "Оля", email: "olya", job: "J-400", stage: "edge", ev: "start" });
+      l.push({ time: new Date(t0 + 45 * 60000).toISOString(), name: "Оля", email: "olya", job: "J-400", stage: "edge", ev: "finish" });
+      localStorage.setItem("granite.log", JSON.stringify(l));
+    });
+    await p.waitForFunction(function () { var d = JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); return d.logs.filter(function (l) { return l.key === "granite.log" && l.entry.job; }).length >= 3; }, null, { timeout: 5000 });
+    // админ
+    await p.evaluate(function () {
+      Storage.prototype.setItem.call(localStorage, "__fakeUser", JSON.stringify({ id: "u-admin", email: "andrey_sazonov@icloud.com" }));
+      sessionStorage.setItem("granite.session", JSON.stringify({ section: "admin", admin: true, email: "andrey_sazonov@icloud.com", name: "" }));
+    });
+    await openApp("admin");
+    await p.click("#tabs button:nth-child(7)");
+    var v = await p.textContent("#view");
+    assert.ok(/Сейчас в работе/.test(v), "no live section");
+    var live = await p.textContent("#liveTbl");
+    assert.ok(/J-500/.test(live) && /Распил CNC 1/.test(live) && /Иван/.test(live), "live row: " + live);
+    var jobsT = await p.textContent("#jobsTbl");
+    assert.ok(/J-400/.test(jobsT) && /45 мин/.test(jobsT), "finished job: " + jobsT);
+    await p.click('#jobsTbl [data-job="J-400"]');
+    var det = await p.textContent("#jobsTbl");
+    assert.ok(/Полировка кромки/.test(det) && /Оля/.test(det), "detail: " + det);
+    await p.fill("#statusSearch", "J-500"); await p.waitForTimeout(200);
+    assert.ok((await p.textContent("#jobsTbl")).indexOf("J-400") < 0, "search filter");
+  });
+
   await step("no page errors", async function () { assert.deepStrictEqual(errs, []); });
   await b.close(); srv.kill();
   results.forEach(function (r) { console.log(r); });

@@ -13,7 +13,8 @@
   var LOG_KEYS = ["granite.pieceLog", "granite.log"];
   var DOC_KEYS = ["granite.edits", "granite.company", "granite.trialStart", "granite.trialExt"];
   var STAFF_KEY = "granite.staff", SNAP_KEY = "granite.syncSnap", BLOCK_KEY = "granite.seqBlock", SES_KEY = "granite.session";
-  var LOG_LIMIT = 300;
+  var LOG_LIMIT = 300, WORK_LIMIT = 2000; // журнал кусков / отметки цеха (по ним считается время производства)
+  function limitFor(key) { return key === "granite.log" ? WORK_LIMIT : LOG_LIMIT; }
 
   /* ---------- Чистые функции (проверяются тестами в node) ---------- */
   function stable(v) {
@@ -48,7 +49,7 @@
   function logTime(e) { var t = Date.parse(e && e.time); return isNaN(t) ? 0 : t; }
   // Журнал с сервера в том порядке, в каком его держит страница
   function orderLog(key, entries) {
-    var list = entries.slice().sort(function (x, y) { return logTime(y) - logTime(x); }).slice(0, LOG_LIMIT);
+    var list = entries.slice().sort(function (x, y) { return logTime(y) - logTime(x); }).slice(0, limitFor(key));
     return key === "granite.log" ? list.reverse() : list; // работники дописывают в конец, куски — в начало
   }
   function staffRows(profiles) {
@@ -90,7 +91,7 @@
       myProfile: function (id) { return sb.from("profiles").select("*").eq("id", id).maybeSingle().then(ok); },
       profiles: function () { return sb.from("profiles").select("*").then(ok); },
       pullItems: function () { return sb.from("items").select("code,data,deleted").then(ok); },
-      pullLogs: function (key) { return sb.from("logs").select("entry,time").eq("key", key).order("time", { ascending: false }).limit(LOG_LIMIT).then(ok); },
+      pullLogs: function (key) { return sb.from("logs").select("entry,time").eq("key", key).order("time", { ascending: false }).limit(limitFor(key)).then(ok); },
       pullKv: function () { return sb.from("kv").select("key,value").then(ok); },
       upsertItems: function (rows) { return sb.from("items").upsert(rows, { onConflict: "code" }).then(ok); },
       insertLogs: function (rows) { return sb.from("logs").upsert(rows, { onConflict: "key,hash", ignoreDuplicates: true }).then(ok); },
