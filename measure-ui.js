@@ -1,4 +1,4 @@
-/* Slabwise — экран измерения остатка по фото.
+/* SlabTrail — экран измерения остатка по фото.
    window.SlabMeasure.open(file, lang) -> Promise<null | {wIn, hIn, areaFt2, innerWIn, innerHIn, polyIn, markerMm, photo}>
    Зависит от SlabCore (measure-core.js) и SlabCV (measure-cv.js); OpenCV грузится при первом открытии. */
 (function () {

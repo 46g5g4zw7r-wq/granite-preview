@@ -1,4 +1,4 @@
-/* Slabwise — поиск маркера ArUco, выпрямление перспективы, автоконтур куска (OpenCV.js 4.10).
+/* SlabTrail — поиск маркера ArUco, выпрямление перспективы, автоконтур куска (OpenCV.js 4.10).
    В браузере: window.SlabCV (loadCV + функции); в node: module.exports = function (cv) -> api. */
 (function (root) {
   "use strict";
