@@ -169,6 +169,56 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
     await p2.close();
   });
 
+  await step("office reserves a piece for a client, shop cannot take it to another job, office marks it sold", async function () {
+    await p.evaluate(function () {
+      Storage.prototype.setItem.call(localStorage, "__fakeUser", JSON.stringify({ id: "u-admin", email: "andrey_sazonov@icloud.com" }));
+      sessionStorage.setItem("granite.session", JSON.stringify({ section: "office", admin: false, email: "andrey_sazonov@icloud.com", name: "Оля" }));
+      localStorage.setItem("granite.lang", "ru");
+    });
+    await openApp("office");
+    await p.evaluate(function () {
+      var a = JSON.parse(localStorage.getItem("granite.items") || "[]");
+      a.push({ name: "Резервный", kind: "Гранит", cell: "R1", code: "S-900", st: "ok", form: "rect", img: "", size: "900 × 400", when: "10:00" });
+      localStorage.setItem("granite.items", JSON.stringify(a));
+      window.dispatchEvent(new CustomEvent("slab:data"));
+    });
+    await p.fill("#search", "S-900"); await p.waitForTimeout(200);
+    await p.click("#grid .card .resv");
+    await p.waitForSelector("#pickForm:not([hidden])");
+    await p.click("#pkOk");
+    assert.ok(/клиента или номер работы/i.test(await p.textContent("#pkErr")), "empty reserve accepted");
+    await p.fill("#pkClient", "Иванов");
+    assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(await p.inputValue("#pkDate")), "no default date");
+    await p.click("#pkOk");
+    var badge = await p.textContent("#grid .card .badge");
+    assert.ok(/Резерв/.test(badge) && /Иванов/.test(badge), "badge: " + badge);
+    await p.waitForFunction(function () { var d = JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); return d.items["S-900"] && d.items["S-900"].data.resv && d.items["S-900"].data.resv.client === "Иванов"; }, null, { timeout: 5000 });
+    await p.click('#saleSeg button[data-sale="free"]'); await p.waitForTimeout(150);
+    assert.ok((await p.textContent("#grid")).indexOf("Резервный") < 0, "reserved piece shown as free");
+    await p.click('#saleSeg button[data-sale="resv"]'); await p.waitForTimeout(150);
+    assert.ok((await p.textContent("#grid")).indexOf("Резервный") >= 0, "reserved filter empty");
+    // цех: «К работе» с другим номером — отказ
+    await p.evaluate(function () { sessionStorage.setItem("granite.session", JSON.stringify({ section: "shop", admin: false, email: "andrey_sazonov@icloud.com", name: "" })); });
+    await openApp("shop");
+    assert.ok(!(await p.isVisible("#grid .card .resv")), "shop sees Reserve button");
+    await p.evaluate(function () { window.__slabScan("S-900"); });
+    await p.waitForSelector("#pickForm:not([hidden])");
+    await p.fill("#pkText", "777"); await p.click("#pkOk");
+    assert.ok(/резерв/i.test(await p.textContent("#pkErr")), "shop took reserved piece: " + await p.textContent("#pkErr"));
+    await p.click("#pkCancel");
+    // офис: продано
+    await p.evaluate(function () { sessionStorage.setItem("granite.session", JSON.stringify({ section: "office", admin: false, email: "andrey_sazonov@icloud.com", name: "Оля" })); });
+    await openApp("office");
+    await p.fill("#search", "S-900"); await p.waitForTimeout(200);
+    await p.click("#grid .card .sold");
+    await p.waitForTimeout(200);
+    assert.ok((await p.textContent("#grid")).indexOf("Резервный") < 0, "sold piece still in stock");
+    await p.click('#saleSeg button[data-sale="sold"]'); await p.waitForTimeout(150);
+    assert.ok(/Продано/.test(await p.textContent("#grid .card .badge")), "sold filter/badge");
+    await p.waitForFunction(function () { var d = JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); return d.items["S-900"].data.st === "sold" && d.logs.some(function (l) { return l.entry.action === "sold" && l.entry.code === "S-900"; }); }, null, { timeout: 5000 });
+    await p.click('#saleSeg button[data-sale="all"]');
+  });
+
   await step("no page errors", async function () { assert.deepStrictEqual(errs, []); });
   await b.close(); srv.kill();
   results.forEach(function (r) { console.log(r); });

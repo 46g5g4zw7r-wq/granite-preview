@@ -87,6 +87,11 @@ main{padding:20px 18px 40px;max-width:1280px;margin:0 auto;display:flex;flex-dir
 .st-ok{background:#dcefe5;color:#1f6b4a}
 .st-low{background:#f7e3c4;color:#7a4b0e}
 .st-hold{background:var(--quartz-300);color:var(--granite-800)}
+.st-resv{background:#fbe7a6;color:#6b4e00}
+.st-resvOld{background:#f6c9c0;color:#7a1f10}
+.st-sold{background:#cfe8d6;color:#14532d}
+.actions{flex-wrap:wrap}
+html.sec-shop .sale{display:none!important}
 .actions{display:flex;gap:6px}
 .sm{font:inherit;font-size:.8rem;font-weight:600;padding:6px 10px;border-radius:9px;border:1px solid #cfc8bb;background:#fff;color:var(--ink);cursor:pointer}
 .sm:hover{background:var(--quartz-100)}
@@ -275,6 +280,12 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     <button type="button" data-form="slab" aria-pressed="false">Целые плиты</button>
     <button type="button" data-form="rest" aria-pressed="false">Остатки</button>
   </nav>
+  <nav class="seg" id="saleSeg" aria-label="Продажа">
+    <button type="button" data-sale="all" aria-pressed="true"></button>
+    <button type="button" data-sale="free" aria-pressed="false"></button>
+    <button type="button" data-sale="resv" aria-pressed="false"></button>
+    <button type="button" data-sale="sold" aria-pressed="false"></button>
+  </nav>
   <section class="found" id="found" hidden>
     <img id="foundThumb" alt="">
     <p id="foundText"></p>
@@ -320,7 +331,9 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
   <section class="measure" id="pickForm" hidden>
     <h3 id="pkTitle"></h3>
     <p class="mnote" id="pkNote"></p>
+    <label id="pkClientWrap" hidden><span id="pkClientL"></span><input id="pkClient" type="text" autocomplete="off" maxlength="60"></label>
     <label id="pkTextWrap"><span id="pkLabel"></span><input id="pkText" type="text" autocomplete="off"></label>
+    <label id="pkDateWrap" hidden><span id="pkDateL"></span><input id="pkDate" type="date"></label>
     <label id="pkSelWrap"><span id="pkSelLabel"></span><select id="pkSelect"></select></label>
     <p class="merr" id="pkErr" role="alert"></p>
     <div class="mbtns">
@@ -460,6 +473,17 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     document.getElementById("printLink").textContent = U.printLink;
     document.getElementById("printBtn").textContent = "🖨️ " + U.printLink;
     renderCompanyBox();
+    var SLs = SALE_T[lang] || SALE_T.ru, scount = { all: 0, free: 0, resv: 0, sold: 0 };
+    ITEMS.forEach(function (x) {
+      if (x.st === "job" || x.st === "brak") return;
+      if (x.st === "sold") { scount.sold++; return; }
+      scount.all++; if (x.resv) scount.resv++; else scount.free++;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#saleSeg button"), function (b) {
+      var k = b.getAttribute("data-sale");
+      b.textContent = (k === "all" ? SLs.all : k === "free" ? SLs.free : k === "resv" ? SLs.resvF : SLs.soldF) + " · " + scount[k];
+      b.setAttribute("aria-pressed", String(saleFilter === k));
+    });
     var segBtns = document.querySelectorAll("#formSeg button");
     var counts = { all: ITEMS.length, slab: 0, rest: 0 };
     ITEMS.forEach(function (x) { counts[formOf(x)]++; });
@@ -524,7 +548,20 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     var L = ITEM_T[lang] || ITEM_T.ru;
     pickMode = mode; pickPiece = x;
     pkErr.textContent = "";
-    if (mode === "job") {
+    var SL = SALE_T[lang] || SALE_T.ru;
+    document.getElementById("pkClientWrap").hidden = mode !== "resv";
+    document.getElementById("pkDateWrap").hidden = mode !== "resv";
+    if (mode === "resv") {
+      document.getElementById("pkTitle").textContent = SL.resvTitle;
+      document.getElementById("pkNote").textContent = SL.resvNote;
+      document.getElementById("pkClientL").textContent = SL.client;
+      document.getElementById("pkLabel").textContent = L.jobLabel;
+      document.getElementById("pkDateL").textContent = SL.until;
+      pkTextWrap.hidden = false; pkSelWrap.hidden = true;
+      pkText.value = x.jobRef || ""; document.getElementById("pkClient").value = "";
+      var dd = new Date(Date.now() + 14 * 86400000);
+      document.getElementById("pkDate").value = dd.getFullYear() + "-" + String(dd.getMonth() + 1).padStart(2, "0") + "-" + String(dd.getDate()).padStart(2, "0");
+    } else if (mode === "job") {
       document.getElementById("pkTitle").textContent = L.jobTitle;
       document.getElementById("pkNote").textContent = L.jobNote;
       document.getElementById("pkLabel").textContent = L.jobLabel;
@@ -541,11 +578,13 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     document.getElementById("pkCancel").textContent = L.cancel;
     document.getElementById("pkOk").textContent = L.ok;
     pickForm.hidden = false;
-    setTimeout(function () { if (mode === "job") pkText.focus(); }, 40);
+    setTimeout(function () { if (mode === "job") pkText.focus(); else if (mode === "resv") document.getElementById("pkClient").focus(); }, 40);
   }
   function attachToJob(x, job) {
     var L = ITEM_T[lang] || ITEM_T.ru;
-    x.job = job; x.st = "job";
+    var block = resvBlocks(x, job);
+    if (block) { foundText.textContent = block; found.hidden = false; return; }
+    x.job = job; x.st = "job"; delete x.resv;
     logPiece({ code: x.code || "", name: x.name, action: "job", job: job });
     savePieces();
     foundText.textContent = L.jobAdded + " " + job + ": " + displayName(x);
@@ -553,6 +592,74 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     renderGrid();
     if (currentTab === 3) renderView(3);
   }
+  /* ---------- Продажа: резерв под клиента или работу, продано, снять ---------- */
+  var saleFilter = "all";
+  var SALE_T = {
+    ru: { all: "Все", free: "Свободные", resvF: "В резерве", soldF: "Проданные", resv: "Резерв", sold: "Продано", unresv: "Снять резерв", unsold: "Отменить продажу",
+          resvTitle: "Резерв", resvNote: "Укажите клиента или номер работы (можно оба). Другие продавцы увидят резерв, цех не пустит кусок в другую работу.",
+          client: "Клиент", until: "Держать до", needOne: "Укажите клиента или номер работы.", resvBadge: "Резерв", resvOld: "Резерв просрочен", soldBadge: "Продано",
+          blockJob: "Кусок в резерве под работу {job}. Для другой работы снимите резерв в офисе.", blockClient: "Кусок в резерве для клиента {client}. Спросите офис.",
+          logResv: "Резерв", logUnresv: "Снят резерв", logSold: "Продано", logUnsold: "Отмена продажи", to: "до" },
+    fr: { all: "Tout", free: "Libres", resvF: "Réservées", soldF: "Vendues", resv: "Réserver", sold: "Vendu", unresv: "Annuler la réserve", unsold: "Annuler la vente",
+          resvTitle: "Réserve", resvNote: "Indiquez le client ou le numéro du travail (ou les deux). Les autres vendeurs verront la réserve, l’atelier ne pourra pas l’utiliser pour un autre travail.",
+          client: "Client", until: "Réserver jusqu’au", needOne: "Indiquez le client ou le numéro du travail.", resvBadge: "Réservé", resvOld: "Réserve expirée", soldBadge: "Vendu",
+          blockJob: "Pièce réservée pour le travail {job}. Pour un autre travail, annulez la réserve au bureau.", blockClient: "Pièce réservée pour le client {client}. Demandez au bureau.",
+          logResv: "Réserve", logUnresv: "Réserve annulée", logSold: "Vendu", logUnsold: "Vente annulée", to: "jusqu’au" },
+    en: { all: "All", free: "Free", resvF: "Reserved", soldF: "Sold", resv: "Reserve", sold: "Sold", unresv: "Release", unsold: "Undo sale",
+          resvTitle: "Reserve", resvNote: "Enter the client or the job number (or both). Other sellers will see the hold; the shop floor cannot use the piece for another job.",
+          client: "Client", until: "Hold until", needOne: "Enter the client or the job number.", resvBadge: "Reserved", resvOld: "Hold expired", soldBadge: "Sold",
+          blockJob: "This piece is reserved for job {job}. Release the hold in the office to use it elsewhere.", blockClient: "This piece is reserved for client {client}. Ask the office.",
+          logResv: "Reserved", logUnresv: "Released", logSold: "Sold", logUnsold: "Sale undone", to: "until" },
+    es: { all: "Todas", free: "Libres", resvF: "Reservadas", soldF: "Vendidas", resv: "Reservar", sold: "Vendido", unresv: "Quitar reserva", unsold: "Anular venta",
+          resvTitle: "Reserva", resvNote: "Indique el cliente o el número de trabajo (o ambos). Los demás vendedores verán la reserva; el taller no podrá usar la pieza para otro trabajo.",
+          client: "Cliente", until: "Reservar hasta", needOne: "Indique el cliente o el número de trabajo.", resvBadge: "Reservado", resvOld: "Reserva vencida", soldBadge: "Vendido",
+          blockJob: "Pieza reservada para el trabajo {job}. Para otro trabajo, quite la reserva en la oficina.", blockClient: "Pieza reservada para el cliente {client}. Pregunte en la oficina.",
+          logResv: "Reserva", logUnresv: "Reserva quitada", logSold: "Vendido", logUnsold: "Venta anulada", to: "hasta" }
+  };
+  function whoAmI() { var s = window.SlabAuth && window.SlabAuth.session(); return s ? (s.name || s.email || "") : ""; }
+  function resvExpired(x) {
+    if (!x.resv || !x.resv.until) return false;
+    var t = new Date(); var today = t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0");
+    return x.resv.until < today;
+  }
+  function resvText(x) {
+    var r = x.resv || {}, SL = SALE_T[lang] || SALE_T.ru, parts = [];
+    if (r.client) parts.push(r.client);
+    if (r.job) parts.push("№ " + r.job);
+    if (r.until) { var d = r.until.split("-"); parts.push(SL.to + " " + d[2] + "." + d[1]); }
+    return parts.length ? " · " + parts.join(" · ") : "";
+  }
+  // Можно ли отдать кусок в эту работу: резерв под другую работу или клиента без номера — нельзя
+  function resvBlocks(x, job) {
+    if (!x.resv || resvExpired(x)) return "";
+    var SL = SALE_T[lang] || SALE_T.ru;
+    if (x.resv.job) return x.resv.job === job ? "" : SL.blockJob.replace("{job}", x.resv.job);
+    return SL.blockClient.replace("{client}", x.resv.client || "");
+  }
+  function afterSale() { savePieces(); renderGrid(); renderStatic(); if (currentTab > 0) renderView(currentTab); }
+  function sellPiece(x) {
+    var r = x.resv || {};
+    x.sold = { client: r.client || "", job: r.job || "", by: whoAmI(), at: new Date().toISOString() };
+    x.st = "sold"; delete x.resv;
+    logPiece({ code: x.code || "", name: x.name, action: "sold", client: x.sold.client, job: x.sold.job, by: x.sold.by });
+    afterSale();
+  }
+  function unreservePiece(x) {
+    delete x.resv;
+    logPiece({ code: x.code || "", name: x.name, action: "unresv", by: whoAmI() });
+    afterSale();
+  }
+  function unsellPiece(x) {
+    x.st = "ok"; delete x.sold;
+    logPiece({ code: x.code || "", name: x.name, action: "unsold", by: whoAmI() });
+    afterSale();
+  }
+  document.getElementById("saleSeg").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    saleFilter = b.getAttribute("data-sale");
+    renderStatic(); renderGrid();
+  });
+
   function logPiece(entry) {
     var list = [];
     try { list = JSON.parse(localStorage.getItem("granite.pieceLog") || "[]"); } catch (e) { list = []; }
@@ -565,10 +672,18 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     var L = ITEM_T[lang] || ITEM_T.ru;
     var x = pickPiece;
     if (!x) { pickForm.hidden = true; return; }
-    if (pickMode === "job") {
+    if (pickMode === "resv") {
+      var SL = SALE_T[lang] || SALE_T.ru;
+      var cl = document.getElementById("pkClient").value.trim(), jb = pkText.value.trim(), un = document.getElementById("pkDate").value;
+      if (!cl && !jb) { pkErr.textContent = SL.needOne; return; }
+      x.resv = { client: cl, job: jb, until: un, by: whoAmI(), at: new Date().toISOString() };
+      logPiece({ code: x.code || "", name: x.name, action: "resv", client: cl, job: jb, until: un, by: whoAmI() });
+    } else if (pickMode === "job") {
       var job = pkText.value.trim();
       if (!job) { pkErr.textContent = L.jobErr; return; }
-      x.job = job; x.st = "job";
+      var block = resvBlocks(x, job);
+      if (block) { pkErr.textContent = block; return; }
+      x.job = job; x.st = "job"; delete x.resv;
       logPiece({ code: x.code || "", name: x.name, action: "job", job: job });
     } else {
       var reason = pkSelect.value;
@@ -595,8 +710,12 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     try { list = JSON.parse(localStorage.getItem("granite.pieceLog") || "[]"); } catch (e) { list = []; }
     return list.map(function (e) {
       var d = new Date(e.time);
+      var SL = SALE_T[lang] || SALE_T.ru;
+      var who = [e.client, e.job ? "№ " + e.job : ""].filter(Boolean).join(" · ");
       var act = e.action === "cut" ? L.logCut : e.action === "job" ? L.logJob + " " + (e.job || "")
-              : e.action === "brak" ? L.logBrak + ": " + (e.reason || "") : L.logTrash;
+              : e.action === "brak" ? L.logBrak + ": " + (e.reason || "")
+              : e.action === "resv" ? SL.logResv + (who ? ": " + who : "") : e.action === "unresv" ? SL.logUnresv
+              : e.action === "sold" ? SL.logSold + (who ? ": " + who : "") : e.action === "unsold" ? SL.logUnsold : L.logTrash;
       return { cells: [d.toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }),
                        act, e.name || "", e.code || "—", "—"], src: "l", k: 0 };
     });
@@ -620,7 +739,14 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
   function renderGrid() {
     var T = DICT[lang];
     grid.innerHTML = "";
-    var pool = (matches || ITEMS).filter(function (x) { return (formFilter === "all" || formOf(x) === formFilter) && x.st !== "job" && x.st !== "brak"; });
+    var pool = (matches || ITEMS).filter(function (x) {
+      if (!(formFilter === "all" || formOf(x) === formFilter) || x.st === "job" || x.st === "brak") return false;
+      if (saleFilter === "sold") return x.st === "sold";
+      if (x.st === "sold") return false;
+      if (saleFilter === "free") return !x.resv;
+      if (saleFilter === "resv") return !!x.resv;
+      return true;
+    });
     var shown = pool.filter(function (x) {
       var q = query.toLowerCase();
       return !q || x.name.toLowerCase().indexOf(q) !== -1 || x.cell.toLowerCase().indexOf(q) !== -1 || String(x.code || "").toLowerCase().indexOf(q) !== -1 || String(x.jobRef || "").toLowerCase().indexOf(q) !== -1;
@@ -665,6 +791,21 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
       var badge = c.querySelector(".badge");
       badge.textContent = T.st[x.st];
       badge.className = "badge st-" + x.st;
+      var SL = SALE_T[lang] || SALE_T.ru;
+      if (x.st === "sold") { badge.textContent = SL.soldBadge + (x.sold && x.sold.client ? " · " + x.sold.client : ""); badge.className = "badge st-sold"; }
+      else if (x.resv) {
+        var old = resvExpired(x);
+        badge.textContent = (old ? SL.resvOld : SL.resvBadge) + resvText(x);
+        badge.className = "badge " + (old ? "st-resvOld" : "st-resv");
+      }
+      var acts2 = c.querySelector(".actions");
+      function saleBtn(cls, label, fn) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "sm sale " + cls; b.textContent = label;
+        b.addEventListener("click", function () { fn(x); }); acts2.appendChild(b);
+      }
+      if (x.st === "sold") saleBtn("unsold", SL.unsold, unsellPiece);
+      else if (x.resv) { saleBtn("sold", SL.sold, sellPiece); saleBtn("unresv", SL.unresv, unreservePiece); }
+      else saleBtn("resv", SL.resv, function (p) { openPick("resv", p); });
       c.querySelectorAll(".row .meta")[0].textContent = x.when;
       c.querySelector(".mv").textContent = T.move;
       c.querySelector(".ph2").textContent = T.photo;
