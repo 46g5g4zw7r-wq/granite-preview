@@ -142,6 +142,16 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
     var bt2 = (await p.textContent("#backBtn")).trim(); assert.ok(bt2 === "← Назад", "ru text=" + bt2);
   });
 
+  await step("from the office: Print QR opens in the same tab and Back returns to the office", async function () {
+    await p.evaluate(function () { sessionStorage.setItem("granite.session", JSON.stringify({ section: "admin", admin: true, email: "andrey_sazonov@icloud.com", name: "" })); });
+    await openApp("office");
+    await p.click("#labelsBtn");
+    await p.waitForURL(/labels\.html/, { timeout: 5000 }).catch(function (e) { throw new Error("labels: " + p.url()); });
+    await p.click("#backBtn");
+    await p.waitForURL(/app\.html\?s=office/, { timeout: 5000 }).catch(function (e) { throw new Error("back: " + p.url()); });
+    assert.ok(await p.isVisible("#grid"), "office not shown after back");
+  });
+
   await step("no page errors", async function () { assert.deepStrictEqual(errs, []); });
   await b.close(); srv.kill();
   results.forEach(function (r) { console.log(r); });

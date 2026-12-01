@@ -4,6 +4,11 @@
   var WORD = { ru: "Назад", fr: "Retour", en: "Back", es: "Volver" };
   function lang() { try { return localStorage.getItem("granite.lang") || "ru"; } catch (e) { return "ru"; } }
   function target() {
+    // пришли из приложения в этой вкладке — туда же (админ мог открыть Офис или Цех)
+    try {
+      var r = document.referrer ? new URL(document.referrer) : null;
+      if (r && r.origin === location.origin && /\/app\.html$/.test(r.pathname) && /^\?s=(office|shop|admin)$/.test(r.search)) return "app.html" + r.search;
+    } catch (e) {}
     try {
       var s = JSON.parse(sessionStorage.getItem("granite.session") || "null");
       if (s && /^(office|shop|admin)$/.test(s.section)) return "app.html?s=" + s.section;
