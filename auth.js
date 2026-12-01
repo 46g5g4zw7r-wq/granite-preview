@@ -87,8 +87,11 @@
     });
   }
 
+  // Раздел входа хранится и для вкладки, и для всего браузера: новая вкладка (печать наклеек) не теряет вход.
+  // На главной вход сбрасывается, как и раньше.
   function remember(p) {
-    write(ss(), SES_KEY, { section: p.section, admin: p.section === "admin", email: p.email, name: p.name || "", position: p.position || "" });
+    var v = { section: p.section, admin: p.section === "admin", email: p.email, name: p.name || "", position: p.position || "" };
+    write(ss(), SES_KEY, v); write(ls(), SES_KEY, v);
   }
   function login(section, email, pw) {
     if (SECTIONS.indexOf(section) < 0) return Promise.resolve({ ok: false, reason: "section" });
@@ -125,9 +128,13 @@
     }, function () { return { ok: false, reason: "net" }; });
   }
 
-  function session() { var s = read(ss(), SES_KEY, null); return s && SECTIONS.indexOf(s.section) >= 0 ? s : null; }
+  function session() {
+    var s = read(ss(), SES_KEY, null) || read(ls(), SES_KEY, null);
+    return s && SECTIONS.indexOf(s.section) >= 0 ? s : null;
+  }
   function logout() {
     try { ss().removeItem(SES_KEY); } catch (e) {}
+    try { ls().removeItem(SES_KEY); } catch (e) {}
     var b = B(); return b ? b.signOut() : Promise.resolve();
   }
   function can(section) {

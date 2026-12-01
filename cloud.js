@@ -334,6 +334,7 @@
     }).catch(function (e) {
       if (opts.redirect !== false && /signed out|no profile/.test(e.message)) {
         try { root.sessionStorage.removeItem(SES_KEY); } catch (x) {}
+        try { rawRemove.call(LS, SES_KEY); } catch (x) {}
         root.location.replace("index.html");
       }
       throw e;

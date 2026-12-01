@@ -152,6 +152,23 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
     assert.ok(await p.isVisible("#grid"), "office not shown after back");
   });
 
+  await step("Print QR opened in a NEW tab: Back still returns to the signed-in section, not home", async function () {
+    // вход в этой вкладке (как после логина), затем отдельная вкладка без общей sessionStorage
+    await p.evaluate(function () { window.SlabAuth && localStorage.removeItem("granite.session"); });
+    await p.goto(B + "index.html");
+    await p.evaluate(function () { return window.SlabAuth.login("admin", "andrey_sazonov@icloud.com", "adminpass1"); });
+    var p2 = await ctx.newPage();
+    await p2.addInitScript(function () { sessionStorage.clear(); });
+    await p2.goto(B + "labels.html");
+    await p2.waitForSelector("#backBtn");
+    assert.ok(/app\.html\?s=admin$/.test(await p2.getAttribute("#backBtn", "href")), "href=" + await p2.getAttribute("#backBtn", "href"));
+    await p2.click("#backBtn");
+    await p2.waitForURL(/app\.html\?s=admin/, { timeout: 5000 });
+    await p2.waitForTimeout(800);
+    assert.ok(/app\.html\?s=admin/.test(p2.url()), "bounced to " + p2.url());
+    await p2.close();
+  });
+
   await step("no page errors", async function () { assert.deepStrictEqual(errs, []); });
   await b.close(); srv.kill();
   results.forEach(function (r) { console.log(r); });

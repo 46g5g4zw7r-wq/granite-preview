@@ -10,7 +10,7 @@
       if (r && r.origin === location.origin && /\/app\.html$/.test(r.pathname) && /^\?s=(office|shop|admin)$/.test(r.search)) return "app.html" + r.search;
     } catch (e) {}
     try {
-      var s = JSON.parse(sessionStorage.getItem("granite.session") || "null");
+      var s = JSON.parse(sessionStorage.getItem("granite.session") || localStorage.getItem("granite.session") || "null");
       if (s && /^(office|shop|admin)$/.test(s.section)) return "app.html?s=" + s.section;
     } catch (e) {}
     return "index.html";
