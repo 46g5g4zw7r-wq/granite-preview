@@ -842,10 +842,19 @@ body.login-open .center{z-index:60}
     try { return localStorage.getItem("granite.company") || DEFAULT_CO; } catch (e) { return DEFAULT_CO; }
   }
   var companyEl = document.getElementById("companyTitle");
-  var company = getCompany();
-  companyEl.hidden = !company;
-  if (company) renderTitle(company, companyEl);
-  applyLogin(currentLang);
+  function showCompany(name) {
+    companyEl.hidden = !name;
+    if (name) renderTitle(name, companyEl);
+    applyLogin(currentLang);
+  }
+  showCompany(getCompany());
+  // Свежее название с сервера — одинаковое на всех телефонах и компьютерах
+  var cloudB = window.SlabCloud && window.SlabCloud.backend();
+  if (cloudB) cloudB.rpc("company_name").then(function (name) {
+    name = name ? String(name).trim() : "";
+    try { if (name) Storage.prototype.setItem.call(localStorage, "granite.company", name); else Storage.prototype.removeItem.call(localStorage, "granite.company"); } catch (e) {}
+    showCompany(name);
+  }, function () {});
 })();
 </script>
 </body>

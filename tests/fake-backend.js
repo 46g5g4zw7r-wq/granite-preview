@@ -33,6 +33,7 @@
       rpc: function (name, args) {
         var d = db(), u = me();
         if (name === "admin_exists") return Promise.resolve(Object.keys(d.profiles).some(function (k) { return d.profiles[k].section === "admin"; }));
+        if (name === "company_name") { var cv = d.kv["granite.company"]; return Promise.resolve(cv == null ? null : String(cv)); }
         if (!section()) return denied();
         if (name === "reserve_codes") { var r = []; for (var i = 0; i < args.n; i++) r.push(++d.seq); save(d); return Promise.resolve(r); }
         if (name === "bump_codes") { d.seq = Math.max(d.seq, args.n); save(d); return Promise.resolve(null); }

@@ -217,6 +217,24 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
     });
   }
 
+  await step("company name: admin renames it, home shows the new name on any device; clearing hides it", async function () {
+    await home("ru"); await signIn("#goAdmin", "andrey_sazonov@icloud.com", "adminpass1");
+    await p.waitForURL(/app\.html\?s=admin/, { timeout: 15000 }); await p.waitForSelector("#companyBox input", { timeout: 5000 });
+    await p.fill("#companyBox input", "Rockartz"); await p.click("#companyBox button"); await p.waitForTimeout(800);
+    await p.fill("#companyBox input", "Stone Works"); await p.click("#companyBox button"); await p.waitForTimeout(800);
+    // другое устройство: пустой кэш браузера, название берётся с сервера
+    await p.evaluate(function () { Storage.prototype.removeItem.call(localStorage, "granite.company"); });
+    await home("ru"); await p.waitForTimeout(500);
+    assert.strictEqual(await p.getAttribute("#companyTitle", "aria-label"), "Stone Works");
+    assert.ok(await p.isVisible("#companyTitle"), "title hidden");
+    await signIn("#goAdmin", "andrey_sazonov@icloud.com", "adminpass1");
+    await p.waitForURL(/app\.html\?s=admin/, { timeout: 15000 }); await p.waitForSelector("#companyBox input", { timeout: 5000 });
+    assert.strictEqual(await p.inputValue("#companyBox input"), "Stone Works");
+    await p.fill("#companyBox input", ""); await p.click("#companyBox button"); await p.waitForTimeout(800);
+    await home("ru"); await p.waitForTimeout(500);
+    assert.ok(!(await p.isVisible("#companyTitle")), "cleared name still shown");
+  });
+
   await step("worker without e-mail: login filled from the name, then signs in by login only", async function () {
     await home("ru"); await signIn("#goAdmin", "andrey_sazonov@icloud.com", "adminpass1");
     await p.waitForURL(/app\.html\?s=admin/, { timeout: 15000 }); await p.waitForSelector("#staffForm", { timeout: 5000 });
