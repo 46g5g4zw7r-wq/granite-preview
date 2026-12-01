@@ -142,10 +142,12 @@
   }
   function queue(fn) { chain = chain.then(fn, fn).catch(function (e) { if (root.console) console.warn("slabwise sync:", e && e.message || e); }); return chain; }
 
+  // Изменение общего ключа запоминается сразу, даже до входа на сервер: при старте оно уйдёт первым и не затрётся скачанным
   function markDirty(k) {
-    if (!ready || !shared(k)) return;
+    if (!shared(k)) return;
     dirty[k] = 1;
     var p = parse(lsGet("granite.syncDirty"), {}); p[k] = 1; lsPut("granite.syncDirty", JSON.stringify(p));
+    if (!ready) return;
     clearTimeout(timer);
     timer = setTimeout(function () { queue(pushDirty); }, 300);
   }
@@ -348,6 +350,7 @@
     });
   }
 
+  if (typeof window !== "undefined" && rawSet) install();
   var api = { CONFIG: CONFIG, pure: pure, backend: getB, start: start, takeCode: takeCode, reserveCodes: reserveCodes,
     profile: function () { return profile; }, flush: function () { return queue(pushDirty); },
     onData: function (f) { listeners.push(f); }, _pull: pull };

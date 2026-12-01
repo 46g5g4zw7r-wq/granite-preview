@@ -40,7 +40,12 @@
         if (name === "password_changed") { d.profiles[u.id].must_change = false; save(d); return Promise.resolve(null); }
         return denied();
       },
-      myProfile: function (id) { var u = me(); if (!u || u.id !== id) return Promise.resolve(null); return Promise.resolve(db().profiles[id] || null); },
+      myProfile: function (id) {
+        var u = me(); if (!u || u.id !== id) return Promise.resolve(null);
+        var pr = db().profiles[id] || null, ms = 0;
+        try { ms = +Storage.prototype.getItem.call(localStorage, "__fakeProfileDelay") || 0; } catch (e) {}
+        return ms ? new Promise(function (r) { setTimeout(function () { r(pr); }, ms); }) : Promise.resolve(pr);
+      },
       profiles: function () {
         if (section() !== "admin") return Promise.resolve([]);
         var d = db(); return Promise.resolve(Object.keys(d.profiles).map(function (k) { return d.profiles[k]; }));

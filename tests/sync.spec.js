@@ -16,6 +16,8 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
   var ctx = await b.newContext(); await ctx.addInitScript({ content: require("./fake-init.js")({ as: "admin" }) });
   var p = await ctx.newPage();
   var errs = []; p.on("pageerror", function (e) { errs.push(e.message); });
+  var warns = []; p.on("console", function (m) { if (/slabwise sync/.test(m.text())) warns.push(m.text()); });
+  process.on("exit", function () { if (warns.length) console.log("sync warnings:", warns.slice(0, 5).join(" | ")); });
   function db() { return p.evaluate(function () { return JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); }); }
   async function openApp(s) {
     await p.goto(B + "app.html?s=" + (s || "office"));
@@ -405,6 +407,52 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
       await p.goto(B + pg);
       assert.ok(await p.$("details.help"), "no help on " + pg);
     }
+  });
+
+  await step("a piece saved right after opening (before sign-in check finishes) is not lost", async function () {
+    await p.evaluate(function () { Storage.prototype.setItem.call(localStorage, "__fakeProfileDelay", "1500"); });
+    await p.goto(B + "app.html?s=office");
+    await p.evaluate(function () {
+      var a = JSON.parse(localStorage.getItem("granite.items") || "[]");
+      a.push({ name: "Сразу", kind: "Гранит", cell: "Q1", code: "S-991", st: "ok", form: "rect", img: "", size: "500 × 500", when: "12:00" });
+      localStorage.setItem("granite.items", JSON.stringify(a));
+    });
+    await p.waitForTimeout(3500);
+    await p.evaluate(function () { Storage.prototype.removeItem.call(localStorage, "__fakeProfileDelay"); });
+    var local = await p.evaluate(function () { return JSON.parse(localStorage.getItem("granite.items")).some(function (x) { return x.code === "S-991"; }); });
+    assert.ok(local, "piece vanished");
+    await p.waitForFunction(function () { var d = JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); return !!d.items["S-991"]; }, null, { timeout: 5000 });
+  });
+
+  await step("audit: a piece with a malicious photo value cannot run script (stored XSS)", async function () {
+    await openApp("office");
+    await p.evaluate(function () {
+      var a = JSON.parse(localStorage.getItem("granite.items") || "[]");
+      a.push({ name: "XSS", kind: "Гранит", cell: "X1", code: "S-666", st: "ok", form: "rect", size: "1 × 1", when: "1",
+               img: "x\" onmouseover=\"window.__xss=1\" a=\")\"><img src=x onerror=window.__xss=2>" });
+      localStorage.setItem("granite.items", JSON.stringify(a)); window.dispatchEvent(new CustomEvent("slab:data"));
+    });
+    await p.fill("#search", "S-666"); await p.waitForTimeout(300);
+    await p.hover("#grid .card .ph").catch(function () {});
+    await p.waitForTimeout(300);
+    assert.strictEqual(await p.evaluate(function () { return window.__xss || 0; }), 0, "script ran from img field");
+    assert.strictEqual(await p.$$eval('#grid img[src="x"]', function (n) { return n.length; }), 0, "markup injected");
+    await p.fill("#search", "");
+  });
+
+  await step("audit: stock counters are real (in stock, reserved, intake today)", async function () {
+    await openApp("office");
+    var real = await p.evaluate(function () {
+      var a = JSON.parse(localStorage.getItem("granite.items") || "[]");
+      var today = new Date().toDateString();
+      return { stock: a.filter(function (x) { return x.st !== "job" && x.st !== "brak" && x.st !== "sold"; }).length,
+               resv: a.filter(function (x) { return x.resv && x.st !== "sold" && x.st !== "job" && x.st !== "brak"; }).length,
+               today: a.filter(function (x) { return x.addedAt && new Date(x.addedAt).toDateString() === today; }).length };
+    });
+    var shown = await p.$$eval("#kpis .kpi b", function (b) { return b.map(function (x) { return +x.textContent; }); });
+    assert.deepStrictEqual(shown, [real.stock, real.resv, real.today]);
+    var labels = await p.$$eval("#kpis .kpi span", function (b) { return b.map(function (x) { return x.textContent; }); });
+    assert.ok(/резерв/i.test(labels[1]), labels.join(","));
   });
 
   await step("no page errors", async function () { assert.deepStrictEqual(errs, []); });

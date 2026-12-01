@@ -379,7 +379,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     ru: {
       brand: "SlabTrail", role: "Производство", logout: "Выйти",
       tabs: ["Остатки", "Приход", "Журнал", "Заказы", "Сотрудники", "Каталог", "Производство"],
-      kpi: ["Плит на складе", "Мало на складе", "Приход сегодня"],
+      kpi: ["На складе", "В резерве", "Приход сегодня"],
       search: "Поиск по названию или ячейке", scan: "Сканировать код", add: "+ Добавить",
       st: { ok: "в наличии", low: "мало", hold: "в резерве", cut: "в распиле" },
       kind: { quartz: "кварц", granite: "гранит", dekton: "Dekton", marble: "мрамор", quartzite: "кварцит" },
@@ -390,7 +390,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     fr: {
       brand: "SlabTrail", role: "Production", logout: "Quitter",
       tabs: ["Stock", "Entrées", "Journal", "Commandes", "Employés", "Catalogue", "Production"],
-      kpi: ["Plaques en stock", "Stock faible", "Entrées aujourd’hui"],
+      kpi: ["En stock", "Réservées", "Entrées aujourd’hui"],
       search: "Rechercher par nom ou emplacement", scan: "Scanner code", add: "+ Ajouter",
       st: { ok: "en stock", low: "faible", hold: "réservé", cut: "en découpe" },
       kind: { quartz: "quartz", granite: "granit", dekton: "Dekton", marble: "marbre", quartzite: "quartzite" },
@@ -401,7 +401,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     en: {
       brand: "SlabTrail", role: "Production", logout: "Sign out",
       tabs: ["Stock", "Intake", "Journal", "Orders", "Staff", "Catalog", "Production"],
-      kpi: ["Slabs in stock", "Low stock", "Intake today"],
+      kpi: ["In stock", "Reserved", "Intake today"],
       search: "Search by name or cell", scan: "Scan code", add: "+ Add",
       st: { ok: "in stock", low: "low", hold: "reserved", cut: "cutting" },
       kind: { quartz: "quartz", granite: "granite", dekton: "Dekton", marble: "marble", quartzite: "quartzite" },
@@ -540,10 +540,13 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     });
     sectionLabels();
 
-    var low = ITEMS.filter(function (x) { return x.st === "low"; }).length;
+    var inStock = ITEMS.filter(function (x) { return x.st !== "job" && x.st !== "brak" && x.st !== "sold"; });
+    var low = inStock.filter(function (x) { return x.resv; }).length;
+    var todayStr = new Date().toDateString();
+    var inToday = ITEMS.filter(function (x) { return x.addedAt && new Date(x.addedAt).toDateString() === todayStr; }).length;
     var kpis = document.getElementById("kpis");
     kpis.innerHTML = "";
-    [[ITEMS.length, T.kpi[0], ""], [low, T.kpi[1], "warn"], [3, T.kpi[2], ""]].forEach(function (k) {
+    [[inStock.length, T.kpi[0], ""], [low, T.kpi[1], "warn"], [inToday, T.kpi[2], ""]].forEach(function (k) {
       var d = document.createElement("div");
       d.className = "kpi " + k[2];
       d.innerHTML = "<b>" + k[0] + "</b><span></span>";
@@ -760,6 +763,15 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     renderGrid();
   }
 
+  // Фото куска: только наши картинки (снимок, локальный файл, подписанная ссылка хранилища); всё прочее не выводим
+  function safeImg(u) {
+    u = String(u || "");
+    if (/^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(u)) return u;
+    if (/^blob:/.test(u)) return u;
+    if (/^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/sign\/photos\/[^"'()\s<>]+$/.test(u)) return u;
+    if (/^(img|vendor)\/[A-Za-z0-9._\/-]+$/.test(u)) return u;
+    return "";
+  }
   function renderGrid() {
     var T = DICT[lang];
     grid.innerHTML = "";
@@ -780,7 +792,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
       c.className = "card";
       c.style.setProperty("--d", (i * 90) + "ms");
       c.innerHTML =
-        '<div class="ph" style="background-image:url(' + x.img + ')"></div>' +
+        '<div class="ph"></div>' +
         '<div class="body">' +
           '<h3></h3>' +
           '<p class="meta"></p>' +
@@ -788,6 +800,8 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
           '<div class="actions"><button type="button" class="sm mv"></button><button type="button" class="sm ph2"></button><button type="button" class="sm trash"></button></div>' +
         '</div>';
       c.querySelector("h3").textContent = displayName(x);
+      var safe = safeImg(x.img);
+      if (safe) c.querySelector(".ph").style.backgroundImage = 'url("' + safe.replace(/["\\\n\r]/g, "") + '")';
       var tb = c.querySelector(".trash");
       tb.textContent = (ITEM_T[lang] || ITEM_T.ru).trash;
       tb.addEventListener("click", function () { trashPiece(x); });
@@ -974,7 +988,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     try { list = JSON.parse(localStorage.getItem("granite.pieceLog") || "[]"); } catch (e) { list = []; }
     list.unshift({ time: new Date().toISOString(), code: hit.code, name: hit.name, action: "cut" });
     try { localStorage.setItem("granite.pieceLog", JSON.stringify(list.slice(0, 200))); } catch (e) {}
-    foundThumb.src = hit.img || "";
+    foundThumb.src = safeImg(hit.img);
     foundText.textContent = L.took.replace("{name}", hit.name).replace("{code}", hit.code);
     found.hidden = false;
     renderGrid();
@@ -1140,7 +1154,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
   DICT.es = {
     brand: "SlabTrail", role: "Producción", logout: "Salir",
     tabs: ["Existencias", "Entradas", "Diario", "Pedidos", "Empleados", "Catálogo", "Producción"],
-    kpi: ["Placas en almacén", "Stock bajo", "Entradas hoy"],
+    kpi: ["En almacén", "Reservadas", "Entradas hoy"],
     search: "Buscar por nombre o celda", scan: "Escanear código", add: "+ Añadir",
     st: { ok: "en stock", low: "bajo", hold: "reservado", cut: "en corte" },
     kind: { quartz: "cuarzo", granite: "granito", dekton: "Dekton", marble: "mármol", quartzite: "cuarcita" },
@@ -1689,7 +1703,9 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     renderStatic();
     renderGrid();
   });
-  document.getElementById("role").addEventListener("click", function () {
+  document.getElementById("role").addEventListener("click", function (ev) {
+    // Старый «режим администратора» в браузере отключён: права даёт только вход в раздел Админ
+    if (true) { ev.preventDefault(); return; }
     if (admin) {
       admin = false;
       setAdminLook(false);
@@ -1880,7 +1896,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
       b.type = "button";
       b.className = "cand";
       var t = document.createElement("i");
-      t.style.backgroundImage = "url(" + r.item.img + ")";
+      var si = safeImg(r.item.img); if (si) t.style.backgroundImage = 'url("' + si + '")';
       b.appendChild(t);
       b.appendChild(document.createTextNode(displayName(r.item)));
       b.addEventListener("click", function () { pickCand(r.item); });
