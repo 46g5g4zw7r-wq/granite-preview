@@ -437,7 +437,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
   var query = "";
   var matches = null;
   var currentTab = 0;
-  var activeJob = "";
+  var activeJob = "", activeClient = "";
   var SECTION = document.documentElement.getAttribute("data-section") || "office";
   var admin = SECTION === "admin";
   var scanMode = false;
@@ -590,8 +590,9 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     var L = ITEM_T[lang] || ITEM_T.ru;
     var block = resvBlocks(x, job);
     if (block) { foundText.textContent = block; found.hidden = false; return; }
+    x.jobClient = (job === activeJob && activeClient) || (x.resv && x.resv.client) || x.jobClient || undefined;
     x.job = job; x.st = "job"; delete x.resv;
-    logPiece({ code: x.code || "", name: x.name, action: "job", job: job });
+    logPiece({ code: x.code || "", name: x.name, action: "job", job: job, client: x.jobClient || "" });
     savePieces();
     foundText.textContent = L.jobAdded + " " + job + ": " + displayName(x);
     found.hidden = false;
@@ -690,8 +691,9 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
       if (!job) { pkErr.textContent = L.jobErr; return; }
       var block = resvBlocks(x, job);
       if (block) { pkErr.textContent = block; return; }
+      x.jobClient = (job === activeJob && activeClient) || (x.resv && x.resv.client) || x.jobClient || undefined;
       x.job = job; x.st = "job"; delete x.resv;
-      logPiece({ code: x.code || "", name: x.name, action: "job", job: job });
+      logPiece({ code: x.code || "", name: x.name, action: "job", job: job, client: x.jobClient || "" });
     } else {
       var reason = pkSelect.value;
       x.st = "brak"; x.reason = reason;
@@ -707,10 +709,10 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
   function readJobRows() {
     var L = ITEM_T[lang] || ITEM_T.ru;
     var rows = ITEMS.filter(function (x) { return x.st === "job"; }).map(function (x) {
-      return { cells: [x.job || "—", "—", displayName(x), "1 шт.", L.jobStatus], src: "l", k: 0 };
+      return { cells: [x.job || "—", x.jobClient || "—", displayName(x), "1 шт.", L.jobStatus], src: "l", k: 0 };
     });
     if (activeJob && !ITEMS.some(function (x) { return x.st === "job" && x.job === activeJob; }))
-      rows.unshift({ cells: [activeJob, "—", "—", "0 шт.", L.jobOpenRow || "открыта"], src: "l", k: 0 });
+      rows.unshift({ cells: [activeJob, activeClient || "—", "—", "0 шт.", L.jobOpenRow || "открыта"], src: "l", k: 0 });
     return rows;
   }
   // Записи о распиле, работе, браке и мусоре — в журнал
@@ -1455,6 +1457,8 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
       bar.className = "job-bar";
       var inp = document.createElement("input");
       inp.type = "text"; inp.id = "jobNum"; inp.placeholder = LJ.jobLabel; inp.value = activeJob;
+      var cinp = document.createElement("input");
+      cinp.type = "text"; cinp.id = "jobClient"; cinp.maxLength = 60; cinp.placeholder = (SALE_T[lang] || SALE_T.ru).client; cinp.value = activeClient;
       var addb = document.createElement("button");
       addb.type = "button"; addb.className = "btn sm gold"; addb.textContent = LJ.jobAdd;
       var note = document.createElement("p");
@@ -1464,14 +1468,14 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
       addb.addEventListener("click", function () {
         var v = inp.value.trim();
         if (!v) { note.textContent = LJ.jobNumErr; return; }
-        activeJob = v;
+        activeJob = v; activeClient = cinp.value.trim();
         renderView(3);
       });
       var closeb = document.createElement("button");
       closeb.type = "button"; closeb.className = "btn sm"; closeb.id = "jobClose"; closeb.textContent = LJ.jobClose;
       closeb.hidden = !activeJob;
-      closeb.addEventListener("click", function () { activeJob = ""; renderView(3); });
-      bar.appendChild(inp); bar.appendChild(addb); bar.appendChild(closeb); bar.appendChild(note);
+      closeb.addEventListener("click", function () { activeJob = ""; activeClient = ""; renderView(3); });
+      bar.appendChild(inp); bar.appendChild(cinp); bar.appendChild(addb); bar.appendChild(closeb); bar.appendChild(note);
       box.appendChild(bar);
     }
     var t = document.createElement("div");

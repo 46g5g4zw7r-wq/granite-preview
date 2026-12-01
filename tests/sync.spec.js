@@ -308,6 +308,30 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
     await p.waitForFunction(function () { var d = JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); return !!d.items["S-990"]; }, null, { timeout: 5000 });
   });
 
+  await step("orders: client entered with the job, shown in the Client column for its pieces", async function () {
+    await p.evaluate(function () { sessionStorage.setItem("granite.session", JSON.stringify({ section: "office", admin: false, email: "andrey_sazonov@icloud.com", name: "Оля" })); });
+    await openApp("office");
+    await p.click("#tabs button:nth-child(4)");
+    await p.fill("#jobNum", "J-77"); await p.fill("#jobClient", "Smith Kitchens"); await p.click("#view .job-bar .btn.gold");
+    var v = await p.textContent("#view");
+    assert.ok(/J-77/.test(v) && /Smith Kitchens/.test(v), "client not on open job row: " + v.slice(0, 300));
+    await p.click("#tabs button:nth-child(1)");
+    await p.evaluate(function () {
+      var a = JSON.parse(localStorage.getItem("granite.items") || "[]");
+      a.push({ name: "Для J77", kind: "Кварц", cell: "J7", code: "S-977", st: "ok", form: "rect", img: "", size: "900 × 400", when: "10:00" });
+      localStorage.setItem("granite.items", JSON.stringify(a)); window.dispatchEvent(new CustomEvent("slab:data"));
+    });
+    await p.fill("#search", "S-977"); await p.waitForTimeout(200);
+    await p.click("#grid .card .mv"); await p.click("#pkOk");
+    await p.fill("#search", "");
+    var piece = await p.evaluate(function () { return JSON.parse(localStorage.getItem("granite.items")).filter(function (x) { return x.code === "S-977"; })[0]; });
+    assert.strictEqual(piece.jobClient, "Smith Kitchens");
+    await p.click("#tabs button:nth-child(4)");
+    var rows = await p.$$eval("#view .tbl-row", function (r) { return r.map(function (x) { return x.textContent; }); });
+    assert.ok(rows.some(function (t) { return /J-77/.test(t) && /Smith Kitchens/.test(t) && /Для J77/.test(t); }), rows.join(" | "));
+    await p.click("#jobClose");
+  });
+
   await step("no page errors", async function () { assert.deepStrictEqual(errs, []); });
   await b.close(); srv.kill();
   results.forEach(function (r) { console.log(r); });
