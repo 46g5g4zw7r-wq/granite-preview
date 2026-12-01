@@ -125,6 +125,23 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
     assert.ok((await p.textContent("#grid")).indexOf("YESORA") >= 0, "search by job number failed");
   });
 
+  await step("labels and marker pages have a Back button to the app section (hidden when printing)", async function () {
+    await p.evaluate(function () { sessionStorage.setItem("granite.session", JSON.stringify({ section: "office", admin: false, email: "o@x.ca", name: "" })); localStorage.setItem("granite.lang", "en"); });
+    for (var pg of ["labels.html", "print.html"]) {
+      await p.goto(B + pg);
+      await p.waitForSelector("#backBtn", { timeout: 3000 });
+      var bt = (await p.textContent("#backBtn")).trim(); assert.ok(bt === "← Back", pg + " text=" + bt);
+      assert.ok(/app\.html\?s=office$/.test(await p.getAttribute("#backBtn", "href")), pg + " " + await p.getAttribute("#backBtn", "href"));
+      await p.emulateMedia({ media: "print" });
+      assert.ok(!(await p.isVisible("#backBtn")), pg + ": back shown in print");
+      await p.emulateMedia({ media: "screen" });
+    }
+    // язык страницы маркера меняется кнопками — подпись следом
+    await p.goto(B + "print.html"); await p.waitForSelector("#backBtn");
+    await p.click('#langs button[data-lang="ru"]');
+    var bt2 = (await p.textContent("#backBtn")).trim(); assert.ok(bt2 === "← Назад", "ru text=" + bt2);
+  });
+
   await step("no page errors", async function () { assert.deepStrictEqual(errs, []); });
   await b.close(); srv.kill();
   results.forEach(function (r) { console.log(r); });
