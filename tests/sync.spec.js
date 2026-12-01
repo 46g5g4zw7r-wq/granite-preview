@@ -219,6 +219,35 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
     await p.click('#saleSeg button[data-sale="all"]');
   });
 
+  await step("orders tab: open job is listed with 0 pieces, office adds a piece via 'To job' with the number filled in, close job", async function () {
+    await p.evaluate(function () { sessionStorage.setItem("granite.session", JSON.stringify({ section: "office", admin: false, email: "andrey_sazonov@icloud.com", name: "Оля" })); });
+    await openApp("office");
+    await p.click("#tabs button:nth-child(4)");
+    assert.ok(!(await p.isVisible("#saleSeg")), "sale filter shown on orders tab");
+    assert.ok((await p.textContent("#view")).indexOf("Пример данных") < 0, "demo note still shown");
+    await p.fill("#jobNum", "J-55"); await p.click("#view .job-bar .btn");
+    var v = await p.textContent("#view");
+    assert.ok(/J-55/.test(v) && /0/.test(v), "open job not listed: " + v.slice(0, 200));
+    assert.ok(/К работе/.test(await p.textContent("#jobNote")), "no hint for office: " + await p.textContent("#jobNote"));
+    await p.click("#tabs button:nth-child(1)");
+    assert.ok(await p.isVisible("#saleSeg"), "sale filter missing on stock tab");
+    await p.evaluate(function () {
+      var a = JSON.parse(localStorage.getItem("granite.items") || "[]");
+      a.push({ name: "Для J55", kind: "Гранит", cell: "J1", code: "S-955", st: "ok", form: "rect", img: "", size: "900 × 400", when: "10:00" });
+      localStorage.setItem("granite.items", JSON.stringify(a)); window.dispatchEvent(new CustomEvent("slab:data"));
+    });
+    await p.fill("#search", "S-955"); await p.waitForTimeout(200);
+    await p.click("#grid .card .mv");
+    assert.strictEqual(await p.inputValue("#pkText"), "J-55");
+    await p.click("#pkOk");
+    await p.fill("#search", "");
+    await p.click("#tabs button:nth-child(4)");
+    v = await p.textContent("#view");
+    assert.ok(/Для J55/.test(v), "piece not in job: " + v.slice(0, 300));
+    await p.click("#jobClose");
+    assert.strictEqual(await p.inputValue("#jobNum"), "");
+  });
+
   await step("no page errors", async function () { assert.deepStrictEqual(errs, []); });
   await b.close(); srv.kill();
   results.forEach(function (r) { console.log(r); });
