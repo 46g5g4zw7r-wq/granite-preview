@@ -9,6 +9,7 @@
 <script src="cloud.js"></script>
 <script src="auth.js"></script>
 <script src="stages.js"></script>
+<script src="help.js"></script>
 <script>
 // Раздел из адреса: app.html?s=office|shop|admin. Без входа в этот раздел — на главную.
 (function () {
@@ -92,6 +93,10 @@ main{padding:20px 18px 40px;max-width:1280px;margin:0 auto;display:flex;flex-dir
 .segrow[hidden],.segrow.off{display:none}
 .view-sub{font-size:1rem;margin:18px 0 8px;color:var(--ink)}
 .tbl-row.sub{opacity:.85;font-size:.92em;background:var(--quartz-100)}
+details.help{background:var(--quartz-50);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:.9rem;color:var(--ink-soft);margin:0 0 12px}
+details.help summary{cursor:pointer;font-weight:700;color:var(--gold-deep,#8a6a2e)}
+details.help ul{margin:8px 0 0;padding-left:18px}
+details.help li{margin:4px 0;line-height:1.4}
 .st-resv{background:#fbe7a6;color:#6b4e00}
 .st-resvOld{background:#f6c9c0;color:#7a1f10}
 .st-sold{background:#cfe8d6;color:#14532d}
@@ -280,6 +285,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     <button type="button" class="btn" id="liveClose">Закрыть</button>
   </div>
 
+  <div id="stockHelp"></div>
   <div class="segrow" id="segRow">
   <nav class="seg" id="formSeg" aria-label="Тип">
     <button type="button" data-form="all" aria-pressed="true">Все</button>
@@ -493,6 +499,8 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
       b.textContent = (k === "free" ? SLs.free : k === "resv" ? SLs.resvF : SLs.soldF) + " · " + scount[k];
       b.setAttribute("aria-pressed", String(saleFilter === k));
     });
+    var sh = document.getElementById("stockHelp");
+    if (sh && window.SlabHelp) { var wasOpen = sh.firstChild && sh.firstChild.open; sh.innerHTML = ""; var hb = window.SlabHelp.box(SECTION === "shop" ? "shop" : "stock", lang); if (wasOpen !== undefined && sh.dataset.done) hb.open = wasOpen; sh.dataset.done = "1"; sh.appendChild(hb); }
     var segBtns = document.querySelectorAll("#formSeg button");
     var counts = { all: ITEMS.length, slab: 0, rest: 0 };
     ITEMS.forEach(function (x) { counts[formOf(x)]++; });
@@ -1335,7 +1343,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
   var stockEls = [document.querySelector(".kpis"), document.querySelector(".toolbar"),
                   document.getElementById("grid"), document.getElementById("sample"),
                   document.getElementById("found"), document.getElementById("measure"),
-                  document.getElementById("segRow")];
+                  document.getElementById("segRow"), document.getElementById("stockHelp")];
   var ROLES = {
     ru: { admin: "Администратор", staff: "Производство" },
     fr: { admin: "Administrateur", staff: "Production" },
@@ -1459,6 +1467,8 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     h.className = "view-title";
     h.textContent = V.title;
     box.appendChild(h);
+    var hk = { 1: "intake", 2: "journal", 3: "orders", 5: "catalog" }[i];
+    if (hk && window.SlabHelp) box.appendChild(window.SlabHelp.box(hk, lang));
     if (i === 3) {
       var LJ = ITEM_T[lang] || ITEM_T.ru;
       var bar = document.createElement("div");
@@ -1546,6 +1556,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
   function renderStatusView(box) {
     var T = ST_T[lang] || ST_T.ru, S = window.SlabStages, now = Date.now();
     var h = document.createElement("h2"); h.className = "view-title"; h.textContent = T.title; box.appendChild(h);
+    if (window.SlabHelp) box.appendChild(window.SlabHelp.box("status", lang));
     var bar = document.createElement("div"); bar.className = "job-bar";
     var q = document.createElement("input"); q.type = "search"; q.id = "statusSearch"; q.placeholder = T.search; q.value = statusQuery;
     var seg = document.createElement("nav"); seg.className = "seg";
@@ -2030,6 +2041,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
   function renderStaffView(box) {
     var t = ST(), A = window.SlabAuth;
     var h = document.createElement("h2"); h.className = "view-title"; h.textContent = t.staffTitle; box.appendChild(h);
+    if (window.SlabHelp) box.appendChild(window.SlabHelp.box("staff", lang));
     var list = A.staff();
     var tbl = document.createElement("div"); tbl.className = "tbl";
     var cols = [t.name, t.email, t.section, t.position, t.shift];

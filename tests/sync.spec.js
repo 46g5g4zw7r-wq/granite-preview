@@ -379,6 +379,34 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
     assert.ok((await p.textContent("#jobsTbl")).indexOf("J-400") < 0, "search filter");
   });
 
+  await step("every tab and page has a 'How it works' help box in the current language", async function () {
+    await p.evaluate(function () {
+      Storage.prototype.setItem.call(localStorage, "__fakeUser", JSON.stringify({ id: "u-admin", email: "andrey_sazonov@icloud.com" }));
+      sessionStorage.setItem("granite.session", JSON.stringify({ section: "admin", admin: true, email: "andrey_sazonov@icloud.com", name: "" }));
+      localStorage.setItem("granite.lang", "ru");
+    });
+    await openApp("office");
+    assert.ok(/Как это работает/.test(await p.textContent("#stockHelp")), "stock help");
+    for (var i = 2; i <= 7; i++) {
+      var btn = await p.$("#tabs button:nth-child(" + i + ")");
+      if (!(await btn.isVisible())) continue;
+      await btn.click();
+      var help = await p.$("#view details.help");
+      assert.ok(help, "no help on tab " + i);
+      assert.ok((await help.textContent()).length > 60, "empty help on tab " + i);
+    }
+    await p.click("#tabs button:nth-child(1)");
+    await p.click('.lang button[data-lang="en"]');
+    assert.ok(/How it works/.test(await p.textContent("#stockHelp")), "help not translated");
+    await p.click('.lang button[data-lang="ru"]');
+    await openApp("shop");
+    assert.ok(/Отметка работы/.test(await p.textContent("#stockHelp")), "shop help should explain check-in");
+    for (var pg of ["labels.html", "worker.html"]) {
+      await p.goto(B + pg);
+      assert.ok(await p.$("details.help"), "no help on " + pg);
+    }
+  });
+
   await step("no page errors", async function () { assert.deepStrictEqual(errs, []); });
   await b.close(); srv.kill();
   results.forEach(function (r) { console.log(r); });

@@ -42,12 +42,18 @@
     #sheet.sheet { display:grid; grid-template-columns:repeat(10, 20mm); gap:0; }
     #sheet.sheet .label { border:0; break-inside:avoid; }
   }
+details.help{background:#fff;border:1px solid #e3ddd0;border-radius:14px;padding:10px 14px;font-size:.9rem;color:#5b5446;margin:0 0 14px}
+details.help summary{cursor:pointer;font-weight:700;color:#8a6a2e}
+@media print{details.help{display:none!important}}
 </style>
 <script src="back.js" defer></script>
+<script src="help.js"></script>
 </head>
 <body>
 <div class="wrap">
   <h1>Печать QR-наклеек</h1>
+  <div id="labelsHelp"></div>
+  <script>document.getElementById("labelsHelp").appendChild(window.SlabHelp.box("labels"));</script>
   <p class="note">Наклейка 20 × 60 мм, QR 18 мм. Печатайте в масштабе 100 %, без «По размеру страницы». Номера S-001… берутся из счётчика приложения, поэтому повторов не будет. В QR записаны номер, название, размер, ячейка и номер работы.</p>
 
   <form id="f">
