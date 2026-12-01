@@ -251,6 +251,29 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
     assert.strictEqual(await p.inputValue("#jobNum"), "");
   });
 
+  await step("intake: manufacturer chosen from a list (or typed) when adding; Intake tab shows real pieces with manufacturer and who received", async function () {
+    await p.evaluate(function () { sessionStorage.setItem("granite.session", JSON.stringify({ section: "office", admin: false, email: "andrey_sazonov@icloud.com", name: "Оля" })); });
+    await openApp("office");
+    await p.click("#add");
+    await p.waitForSelector("#itemForm:not([hidden])");
+    var opts = await p.$$eval("#makerList option", function (o) { return o.map(function (x) { return x.value; }); });
+    ["Silestone", "Caesarstone", "Cambria", "HanStone"].forEach(function (m) { assert.ok(opts.indexOf(m) >= 0, "no " + m + " in list"); });
+    await p.fill("#iName", "Calacatta Gold"); await p.fill("#iMaker", "Caesarstone");
+    await p.fill("#iCell", "K1"); await p.fill("#iW", "120"); await p.fill("#iH", "60");
+    await p.click("#iOk");
+    var piece = await p.evaluate(function () { return JSON.parse(localStorage.getItem("granite.items")).filter(function (x) { return x.name === "Calacatta Gold"; })[0]; });
+    assert.ok(piece && piece.maker === "Caesarstone" && piece.addedBy === "Оля" && piece.addedAt, JSON.stringify(piece));
+    await p.fill("#search", "caesarstone"); await p.waitForTimeout(200);
+    assert.ok((await p.textContent("#grid")).indexOf("Calacatta Gold") >= 0, "search by maker failed");
+    assert.ok(/Caesarstone/.test(await p.textContent("#grid .card .meta")), "maker not on card");
+    await p.fill("#search", "");
+    await p.click("#tabs button:nth-child(2)");
+    var v = await p.textContent("#view");
+    assert.ok(/Производитель/.test(v) && !/Поставщик/.test(v), "column not renamed");
+    assert.ok(v.indexOf("Caesarstone") >= 0 && v.indexOf("Calacatta Gold") >= 0 && v.indexOf("Оля") >= 0, "intake row missing: " + v.slice(0, 300));
+    assert.ok(v.indexOf("Поставщик 1") < 0, "demo rows still shown");
+  });
+
   await step("no page errors", async function () { assert.deepStrictEqual(errs, []); });
   await b.close(); srv.kill();
   results.forEach(function (r) { console.log(r); });

@@ -311,6 +311,8 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     <p class="mnote" id="iNote"></p>
     <label><span id="iCodeL"></span><input id="iCode" type="text" autocomplete="off"></label>
     <label><span id="iNameL"></span><input id="iName" type="text" autocomplete="off"></label>
+    <label><span id="iMakerL"></span><input id="iMaker" type="text" autocomplete="off" list="makerList" maxlength="40"></label>
+    <datalist id="makerList"></datalist>
     <label><span id="iKindL"></span><select id="iKind"></select></label>
     <label><span id="iCellL"></span><input id="iCell" type="text" autocomplete="off" placeholder="A-01"></label>
     <label><span id="iJobL"></span><input id="iJob" type="text" autocomplete="off" maxlength="20" placeholder="4521"></label>
@@ -756,7 +758,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     });
     var shown = pool.filter(function (x) {
       var q = query.toLowerCase();
-      return !q || x.name.toLowerCase().indexOf(q) !== -1 || x.cell.toLowerCase().indexOf(q) !== -1 || String(x.code || "").toLowerCase().indexOf(q) !== -1 || String(x.jobRef || "").toLowerCase().indexOf(q) !== -1;
+      return !q || x.name.toLowerCase().indexOf(q) !== -1 || x.cell.toLowerCase().indexOf(q) !== -1 || String(x.code || "").toLowerCase().indexOf(q) !== -1 || String(x.jobRef || "").toLowerCase().indexOf(q) !== -1 || String(x.maker || "").toLowerCase().indexOf(q) !== -1;
     });
     shown.forEach(function (x, i) {
       var c = document.createElement("article");
@@ -794,7 +796,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
       }
       var mm = x.meas && x.meas.areaFt2 > 0 ? " · " + x.meas.areaFt2 + " " + (MEAS_META[lang] || MEAS_META.ru)[0] + " · " + (MEAS_META[lang] || MEAS_META.ru)[1] + " " + x.meas.innerWIn + "×" + x.meas.innerHIn + "″" : "";
       var jr = x.jobRef ? " · " + ((ITEM_T[lang] || ITEM_T.ru).jobLabel || "№") + " " + x.jobRef : "";
-      c.querySelector(".meta").textContent = (T.kind[x.kind] || x.kind) + " · " + fmtSize(x.size) + " · " + T.cell + " " + x.cell + jr + mm;
+      c.querySelector(".meta").textContent = (x.maker ? x.maker + " · " : "") + (T.kind[x.kind] || x.kind) + " · " + fmtSize(x.size) + " · " + T.cell + " " + x.cell + jr + mm;
       var badge = c.querySelector(".badge");
       badge.textContent = T.st[x.st];
       badge.className = "badge st-" + x.st;
@@ -1154,7 +1156,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     segAll: "Todas", segSlab: "Placas enteras", segRest: "Restos"
   };
   var ES_VIEWS = [null,
-    { title: "Entradas", cols: ["Fecha", "Proveedor", "Placa", "Cant.", "Recibió"], rows: [
+    { title: "Entradas", cols: ["Fecha", "Fabricante", "Placa", "Medidas", "Recibió"], rows: [
       ["24.11 · 09:40", "Proveedor 1", "Calacatta Borghini Gold", "6 uds.", "Empleado 2"],
       ["24.11 · 08:15", "Proveedor 2", "Nero Marquina", "4 uds.", "Empleado 3"],
       ["23.11 · 16:02", "Proveedor 1", "Arctic Noir", "8 uds.", "Empleado 2"] ] },
@@ -1241,7 +1243,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
   /* ---------- Страницы вкладок: приход, журнал, заказы, персонал, каталог ---------- */
   var VIEWS = {
     ru: [null,
-      { title: "Приход", cols: ["Дата", "Поставщик", "Плита", "Кол-во", "Принял"], rows: [
+      { title: "Приход", cols: ["Дата", "Производитель", "Плита", "Размер", "Принял"], rows: [
         ["24.11 · 09:40", "Поставщик 1", "Calacatta Borghini Gold", "6 шт.", "Сотрудник 2"],
         ["24.11 · 08:15", "Поставщик 2", "Nero Marquina", "4 шт.", "Сотрудник 3"],
         ["23.11 · 16:02", "Поставщик 1", "Arctic Noir", "8 шт.", "Сотрудник 2"] ] },
@@ -1268,7 +1270,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
         ["White Panda", "кварц", "2400 × 1200", "D-03"] ] }
     ],
     fr: [null,
-      { title: "Entrées", cols: ["Date", "Fournisseur", "Plaque", "Qté", "Reçu par"], rows: [
+      { title: "Entrées", cols: ["Date", "Fabricant", "Plaque", "Dimensions", "Reçu par"], rows: [
         ["24.11 · 09:40", "Fournisseur 1", "Calacatta Borghini Gold", "6 pcs", "Employé 2"],
         ["24.11 · 08:15", "Fournisseur 2", "Nero Marquina", "4 pcs", "Employé 3"],
         ["23.11 · 16:02", "Fournisseur 1", "Arctic Noir", "8 pcs", "Employé 2"] ] },
@@ -1295,7 +1297,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
         ["White Panda", "quartz", "2400 × 1200", "D-03"] ] }
     ],
     en: [null,
-      { title: "Intake", cols: ["Date", "Supplier", "Slab", "Qty", "Received by"], rows: [
+      { title: "Intake", cols: ["Date", "Manufacturer", "Slab", "Size", "Received by"], rows: [
         ["24.11 · 09:40", "Supplier 1", "Calacatta Borghini Gold", "6 pcs", "Employee 2"],
         ["24.11 · 08:15", "Supplier 2", "Nero Marquina", "4 pcs", "Employee 3"],
         ["23.11 · 16:02", "Supplier 1", "Arctic Noir", "8 pcs", "Employee 2"] ] },
@@ -1364,7 +1366,15 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     var extra = (editState.extra[i] || []).map(function (cells, k) { return { cells: cells, src: "e", k: k }; });
     var logRows = i === 2 ? readWorkLog().concat(readPieceLog()) : [];
     var jobRows = i === 3 ? readJobRows() : [];
+    if (i === 1) return readIntakeRows();
     return logRows.concat(jobRows).concat(base).concat(extra);
+  }
+  // Приход: настоящие куски, новые сверху (производитель, кто принял)
+  function readIntakeRows() {
+    return ADDED.slice().sort(function (a, b) { return String(b.addedAt || "").localeCompare(String(a.addedAt || "")); }).map(function (x) {
+      var d = x.addedAt ? new Date(x.addedAt).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : (x.when || "—");
+      return { cells: [d, x.maker || "—", displayName(x), x.size || "—", x.addedBy || "—"], src: "l", k: 0 };
+    });
   }
   // Отметки со страницы работников (worker.html), новые сверху
   function readWorkLog() {
@@ -1612,14 +1622,19 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
 
   /* ---------- Новый кусок (работник принимает плиту или остаток и меряет) ---------- */
   var ITEM_T = {
-    ru: { title: "Новый кусок", note: "Введите название, ячейку и размеры в дюймах. Тип выберите: целая плита или остаток.", name: "Название", kind: "Материал", cell: "Ячейка", w: "Ширина, дюймы", h: "Высота, дюймы", form: "Тип", slab: "Целая плита", rest: "Остаток", photo: "Сделать фото (необязательно)", err: "Заполните название, ячейку и размеры больше нуля.", known: "Похоже на «{name}». Название подставлено, проверьте.", cancel: "Отмена", ok: "Сохранить", find: "Найти похожие", none: "Похожих кусков в базе нет.", needPhoto: "Сначала сделайте фото.", took: "В распил: {name} ({code}). Записано в журнал.", noCode: "Код «{code}» в базе не найден. Заведите кусок через «+ Добавить».", noQr: "QR не прочитан. Сфотографируйте ближе, чтобы QR был в кадре целиком.", codeL: "Код с этикетки", scanIn: "Код со сканера + Enter", dup: "Такой код уже есть в базе.", newCode: "Новый код. Укажите название, ячейку и размеры, затем сделайте фото.", auto: "Штрих-код прочитан: название и код записаны. Теперь сфотографируйте слаб, он сохранится сам.", added: "Добавлено: {name} ({code}). Размеры и ячейку можно уточнить позже.", trash: "В мусор", confirmTrash: "Выбросить «{name}» и удалить из базы?", jobBtn: "К работе", brakBtn: "Брак", jobTitle: "К какой работе", jobNote: "Введите номер работы. Кусок уйдёт из остатков в эту работу. Если не влез — добавьте ещё кусок с тем же номером.", jobLabel: "Номер работы", jobErr: "Введите номер работы.", brakTitle: "Причина брака", brakNote: "Кусок уйдёт из остатков и попадёт в брак. Запись останется в журнале.", brakLabel: "Причина", r1: "Color match не прошел", r2: "Дефекты", r3: "Не влазит по размеру", jobStatus: "в работе", logCut: "Распил", logJob: "В работу", logBrak: "Брак", logTrash: "В мусор", jobAdd: "Добавить", jobOpen: "Открыта работа", jobPick: "Сканируйте куски — они добавятся к этой работе", jobAdded: "Добавлено к работе", jobNumErr: "Введите номер работы.", jobClose: "Закрыть работу", jobOpenRow: "открыта", jobPickOffice: "Во вкладке «Остатки» нажмите «К работе» на нужном куске — номер подставится сам." },
-    fr: { title: "Nouvelle pièce", note: "Saisissez le nom, l’emplacement et les dimensions en pouces. Choisissez le type : plaque entière ou chute.", name: "Nom", kind: "Matériau", cell: "Emplacement", w: "Largeur, pouces", h: "Hauteur, pouces", form: "Type", slab: "Plaque entière", rest: "Chute", photo: "Prendre une photo (facultatif)", err: "Remplissez le nom, l’emplacement et des dimensions supérieures à zéro.", known: "Ressemble à « {name} ». Nom rempli, vérifiez.", cancel: "Annuler", ok: "Enregistrer", find: "Chercher similaires", none: "Aucune pièce semblable dans la base.", needPhoto: "Prenez d’abord une photo.", took: "En découpe : {name} ({code}). Noté dans le journal.", noCode: "Code « {code} » introuvable. Ajoutez la pièce avec « + Ajouter ».", noQr: "QR non lu. Prenez la photo plus près, le QR entier dans le cadre.", codeL: "Code de l’étiquette", scanIn: "Code du scanner + Entrée", dup: "Ce code existe déjà.", newCode: "Nouveau code. Indiquez le nom, l’emplacement et les dimensions, puis prenez la photo.", auto: "Code-barres lu : nom et code enregistrés. Photographiez maintenant la plaque, elle sera enregistrée automatiquement.", added: "Ajouté : {name} ({code}). Dimensions et emplacement à préciser plus tard.", trash: "Jeter", confirmTrash: "Jeter « {name} » et le supprimer de la base ?", jobBtn: "Au travail", brakBtn: "Rebut", jobTitle: "Pour quel travail", jobNote: "Saisissez le numéro du travail. La pièce quittera le stock. Si elle ne rentre pas, ajoutez une autre pièce avec le même numéro.", jobLabel: "Numéro du travail", jobErr: "Saisissez le numéro du travail.", brakTitle: "Motif du rebut", brakNote: "La pièce quittera le stock et ira au rebut. L’entrée reste dans le journal.", brakLabel: "Motif", r1: "Color match non conforme", r2: "Défauts", r3: "Ne rentre pas (dimensions)", jobStatus: "en travail", logCut: "Découpe", logJob: "Au travail", logBrak: "Rebut", logTrash: "Jeté", jobAdd: "Ajouter", jobOpen: "Travail ouvert", jobPick: "Scannez les pièces — elles seront ajoutées à ce travail", jobAdded: "Ajouté au travail", jobNumErr: "Saisissez le numéro du travail.", jobClose: "Fermer le travail", jobOpenRow: "ouvert", jobPickOffice: "Dans « Stock », cliquez « Au travail » sur la pièce — le numéro est rempli automatiquement." },
-    en: { title: "New piece", note: "Enter the name, cell and size in inches. Choose the type: whole slab or remnant.", name: "Name", kind: "Material", cell: "Cell", w: "Width, inches", h: "Height, inches", form: "Type", slab: "Whole slab", rest: "Remnant", photo: "Take a photo (optional)", err: "Fill in the name, cell and sizes above zero.", known: "Looks like “{name}”. Name filled in, please check.", cancel: "Cancel", ok: "Save", find: "Find similar", none: "No similar pieces in the base.", needPhoto: "Take a photo first.", took: "Sent to cutting: {name} ({code}). Logged.", noCode: "Code “{code}” not found. Add the piece with “+ Add”.", noQr: "QR not read. Take the photo closer, with the whole QR in frame.", codeL: "Label code", scanIn: "Scanner code + Enter", dup: "This code is already in the base.", newCode: "New code. Enter the name, cell and size, then take the photo.", auto: "Barcode read: name and code saved. Now photograph the slab, it will be saved automatically.", added: "Added: {name} ({code}). Size and cell can be filled in later.", trash: "Discard", confirmTrash: "Discard “{name}” and delete it from the base?", jobBtn: "To job", brakBtn: "Reject", jobTitle: "Which job", jobNote: "Enter the job number. The piece leaves the stock and goes to this job. If it does not fit, add another piece with the same number.", jobLabel: "Job number", jobErr: "Enter the job number.", brakTitle: "Reason for rejection", brakNote: "The piece leaves the stock and is marked as rejected. The entry stays in the log.", brakLabel: "Reason", r1: "Color match failed", r2: "Defects", r3: "Does not fit (size)", jobStatus: "in job", logCut: "Cutting", logJob: "To job", logBrak: "Rejected", logTrash: "Discarded", jobAdd: "Add", jobOpen: "Job open", jobPick: "Scan pieces — they will be added to this job", jobAdded: "Added to job", jobNumErr: "Enter the job number.", jobClose: "Close job", jobOpenRow: "open", jobPickOffice: "In “Stock”, click “To job” on the piece — the number is filled in for you." },
-    es: { title: "Pieza nueva", note: "Introduzca el nombre, la celda y las medidas en pulgadas. Elija el tipo: placa entera o resto.", name: "Nombre", kind: "Material", cell: "Celda", w: "Ancho, pulgadas", h: "Alto, pulgadas", form: "Tipo", slab: "Placa entera", rest: "Resto", photo: "Hacer foto (opcional)", err: "Complete el nombre, la celda y medidas mayores que cero.", known: "Parece «{name}». Nombre rellenado, revise.", cancel: "Cancelar", ok: "Guardar", find: "Buscar similares", none: "No hay piezas parecidas en la base.", needPhoto: "Primero haga una foto.", took: "En corte: {name} ({code}). Anotado en el diario.", noCode: "Código «{code}» no encontrado. Añada la pieza con « + Añadir ».", noQr: "No se leyó el QR. Haga la foto más cerca, con todo el QR en el encuadre.", codeL: "Código de la etiqueta", scanIn: "Código del escáner + Enter", dup: "Este código ya está en la base.", newCode: "Código nuevo. Indique el nombre, la celda y las medidas, y luego haga la foto.", auto: "Código leído: nombre y código guardados. Ahora fotografíe la placa, se guardará sola.", added: "Añadido: {name} ({code}). Las medidas y la celda se pueden completar después.", trash: "Desechar", confirmTrash: "¿Desechar «{name}» y eliminarlo de la base?", jobBtn: "A trabajo", brakBtn: "Desecho", jobTitle: "¿A qué trabajo?", jobNote: "Introduzca el número de trabajo. La pieza sale del stock y va a ese trabajo. Si no cabe, añada otra pieza con el mismo número.", jobLabel: "Número de trabajo", jobErr: "Introduzca el número de trabajo.", brakTitle: "Motivo del desecho", brakNote: "La pieza sale del stock y queda como desecho. El registro se mantiene en el diario.", brakLabel: "Motivo", r1: "No pasó el color match", r2: "Defectos", r3: "No cabe (medidas)", jobStatus: "en trabajo", logCut: "Corte", logJob: "A trabajo", logBrak: "Desecho", logTrash: "Desechado", jobAdd: "Añadir", jobOpen: "Trabajo abierto", jobPick: "Escanee las piezas — se añadirán a este trabajo", jobAdded: "Añadido al trabajo", jobNumErr: "Introduzca el número de trabajo.", jobClose: "Cerrar trabajo", jobOpenRow: "abierto", jobPickOffice: "En «Existencias», pulse «A trabajo» en la pieza — el número se rellena solo." }
+    ru: { title: "Новый кусок", maker: "Производитель (Silestone, Caesarstone…)", note: "Введите название, ячейку и размеры в дюймах. Тип выберите: целая плита или остаток.", name: "Название", kind: "Материал", cell: "Ячейка", w: "Ширина, дюймы", h: "Высота, дюймы", form: "Тип", slab: "Целая плита", rest: "Остаток", photo: "Сделать фото (необязательно)", err: "Заполните название, ячейку и размеры больше нуля.", known: "Похоже на «{name}». Название подставлено, проверьте.", cancel: "Отмена", ok: "Сохранить", find: "Найти похожие", none: "Похожих кусков в базе нет.", needPhoto: "Сначала сделайте фото.", took: "В распил: {name} ({code}). Записано в журнал.", noCode: "Код «{code}» в базе не найден. Заведите кусок через «+ Добавить».", noQr: "QR не прочитан. Сфотографируйте ближе, чтобы QR был в кадре целиком.", codeL: "Код с этикетки", scanIn: "Код со сканера + Enter", dup: "Такой код уже есть в базе.", newCode: "Новый код. Укажите название, ячейку и размеры, затем сделайте фото.", auto: "Штрих-код прочитан: название и код записаны. Теперь сфотографируйте слаб, он сохранится сам.", added: "Добавлено: {name} ({code}). Размеры и ячейку можно уточнить позже.", trash: "В мусор", confirmTrash: "Выбросить «{name}» и удалить из базы?", jobBtn: "К работе", brakBtn: "Брак", jobTitle: "К какой работе", jobNote: "Введите номер работы. Кусок уйдёт из остатков в эту работу. Если не влез — добавьте ещё кусок с тем же номером.", jobLabel: "Номер работы", jobErr: "Введите номер работы.", brakTitle: "Причина брака", brakNote: "Кусок уйдёт из остатков и попадёт в брак. Запись останется в журнале.", brakLabel: "Причина", r1: "Color match не прошел", r2: "Дефекты", r3: "Не влазит по размеру", jobStatus: "в работе", logCut: "Распил", logJob: "В работу", logBrak: "Брак", logTrash: "В мусор", jobAdd: "Добавить", jobOpen: "Открыта работа", jobPick: "Сканируйте куски — они добавятся к этой работе", jobAdded: "Добавлено к работе", jobNumErr: "Введите номер работы.", jobClose: "Закрыть работу", jobOpenRow: "открыта", jobPickOffice: "Во вкладке «Остатки» нажмите «К работе» на нужном куске — номер подставится сам." },
+    fr: { title: "Nouvelle pièce", maker: "Fabricant (Silestone, Caesarstone…)", note: "Saisissez le nom, l’emplacement et les dimensions en pouces. Choisissez le type : plaque entière ou chute.", name: "Nom", kind: "Matériau", cell: "Emplacement", w: "Largeur, pouces", h: "Hauteur, pouces", form: "Type", slab: "Plaque entière", rest: "Chute", photo: "Prendre une photo (facultatif)", err: "Remplissez le nom, l’emplacement et des dimensions supérieures à zéro.", known: "Ressemble à « {name} ». Nom rempli, vérifiez.", cancel: "Annuler", ok: "Enregistrer", find: "Chercher similaires", none: "Aucune pièce semblable dans la base.", needPhoto: "Prenez d’abord une photo.", took: "En découpe : {name} ({code}). Noté dans le journal.", noCode: "Code « {code} » introuvable. Ajoutez la pièce avec « + Ajouter ».", noQr: "QR non lu. Prenez la photo plus près, le QR entier dans le cadre.", codeL: "Code de l’étiquette", scanIn: "Code du scanner + Entrée", dup: "Ce code existe déjà.", newCode: "Nouveau code. Indiquez le nom, l’emplacement et les dimensions, puis prenez la photo.", auto: "Code-barres lu : nom et code enregistrés. Photographiez maintenant la plaque, elle sera enregistrée automatiquement.", added: "Ajouté : {name} ({code}). Dimensions et emplacement à préciser plus tard.", trash: "Jeter", confirmTrash: "Jeter « {name} » et le supprimer de la base ?", jobBtn: "Au travail", brakBtn: "Rebut", jobTitle: "Pour quel travail", jobNote: "Saisissez le numéro du travail. La pièce quittera le stock. Si elle ne rentre pas, ajoutez une autre pièce avec le même numéro.", jobLabel: "Numéro du travail", jobErr: "Saisissez le numéro du travail.", brakTitle: "Motif du rebut", brakNote: "La pièce quittera le stock et ira au rebut. L’entrée reste dans le journal.", brakLabel: "Motif", r1: "Color match non conforme", r2: "Défauts", r3: "Ne rentre pas (dimensions)", jobStatus: "en travail", logCut: "Découpe", logJob: "Au travail", logBrak: "Rebut", logTrash: "Jeté", jobAdd: "Ajouter", jobOpen: "Travail ouvert", jobPick: "Scannez les pièces — elles seront ajoutées à ce travail", jobAdded: "Ajouté au travail", jobNumErr: "Saisissez le numéro du travail.", jobClose: "Fermer le travail", jobOpenRow: "ouvert", jobPickOffice: "Dans « Stock », cliquez « Au travail » sur la pièce — le numéro est rempli automatiquement." },
+    en: { title: "New piece", maker: "Manufacturer (Silestone, Caesarstone…)", note: "Enter the name, cell and size in inches. Choose the type: whole slab or remnant.", name: "Name", kind: "Material", cell: "Cell", w: "Width, inches", h: "Height, inches", form: "Type", slab: "Whole slab", rest: "Remnant", photo: "Take a photo (optional)", err: "Fill in the name, cell and sizes above zero.", known: "Looks like “{name}”. Name filled in, please check.", cancel: "Cancel", ok: "Save", find: "Find similar", none: "No similar pieces in the base.", needPhoto: "Take a photo first.", took: "Sent to cutting: {name} ({code}). Logged.", noCode: "Code “{code}” not found. Add the piece with “+ Add”.", noQr: "QR not read. Take the photo closer, with the whole QR in frame.", codeL: "Label code", scanIn: "Scanner code + Enter", dup: "This code is already in the base.", newCode: "New code. Enter the name, cell and size, then take the photo.", auto: "Barcode read: name and code saved. Now photograph the slab, it will be saved automatically.", added: "Added: {name} ({code}). Size and cell can be filled in later.", trash: "Discard", confirmTrash: "Discard “{name}” and delete it from the base?", jobBtn: "To job", brakBtn: "Reject", jobTitle: "Which job", jobNote: "Enter the job number. The piece leaves the stock and goes to this job. If it does not fit, add another piece with the same number.", jobLabel: "Job number", jobErr: "Enter the job number.", brakTitle: "Reason for rejection", brakNote: "The piece leaves the stock and is marked as rejected. The entry stays in the log.", brakLabel: "Reason", r1: "Color match failed", r2: "Defects", r3: "Does not fit (size)", jobStatus: "in job", logCut: "Cutting", logJob: "To job", logBrak: "Rejected", logTrash: "Discarded", jobAdd: "Add", jobOpen: "Job open", jobPick: "Scan pieces — they will be added to this job", jobAdded: "Added to job", jobNumErr: "Enter the job number.", jobClose: "Close job", jobOpenRow: "open", jobPickOffice: "In “Stock”, click “To job” on the piece — the number is filled in for you." },
+    es: { title: "Pieza nueva", maker: "Fabricante (Silestone, Caesarstone…)", note: "Introduzca el nombre, la celda y las medidas en pulgadas. Elija el tipo: placa entera o resto.", name: "Nombre", kind: "Material", cell: "Celda", w: "Ancho, pulgadas", h: "Alto, pulgadas", form: "Tipo", slab: "Placa entera", rest: "Resto", photo: "Hacer foto (opcional)", err: "Complete el nombre, la celda y medidas mayores que cero.", known: "Parece «{name}». Nombre rellenado, revise.", cancel: "Cancelar", ok: "Guardar", find: "Buscar similares", none: "No hay piezas parecidas en la base.", needPhoto: "Primero haga una foto.", took: "En corte: {name} ({code}). Anotado en el diario.", noCode: "Código «{code}» no encontrado. Añada la pieza con « + Añadir ».", noQr: "No se leyó el QR. Haga la foto más cerca, con todo el QR en el encuadre.", codeL: "Código de la etiqueta", scanIn: "Código del escáner + Enter", dup: "Este código ya está en la base.", newCode: "Código nuevo. Indique el nombre, la celda y las medidas, y luego haga la foto.", auto: "Código leído: nombre y código guardados. Ahora fotografíe la placa, se guardará sola.", added: "Añadido: {name} ({code}). Las medidas y la celda se pueden completar después.", trash: "Desechar", confirmTrash: "¿Desechar «{name}» y eliminarlo de la base?", jobBtn: "A trabajo", brakBtn: "Desecho", jobTitle: "¿A qué trabajo?", jobNote: "Introduzca el número de trabajo. La pieza sale del stock y va a ese trabajo. Si no cabe, añada otra pieza con el mismo número.", jobLabel: "Número de trabajo", jobErr: "Introduzca el número de trabajo.", brakTitle: "Motivo del desecho", brakNote: "La pieza sale del stock y queda como desecho. El registro se mantiene en el diario.", brakLabel: "Motivo", r1: "No pasó el color match", r2: "Defectos", r3: "No cabe (medidas)", jobStatus: "en trabajo", logCut: "Corte", logJob: "A trabajo", logBrak: "Desecho", logTrash: "Desechado", jobAdd: "Añadir", jobOpen: "Trabajo abierto", jobPick: "Escanee las piezas — se añadirán a este trabajo", jobAdded: "Añadido al trabajo", jobNumErr: "Introduzca el número de trabajo.", jobClose: "Cerrar trabajo", jobOpenRow: "abierto", jobPickOffice: "En «Existencias», pulse «A trabajo» en la pieza — el número se rellena solo." }
   };
   var itemForm = document.getElementById("itemForm");
   var iName = document.getElementById("iName"), iKind = document.getElementById("iKind");
-  var iJob = document.getElementById("iJob");
+  var iJob = document.getElementById("iJob"), iMaker = document.getElementById("iMaker");
+  // Производители камня, частые в Канаде и США; можно вписать любой другой
+  var MAKERS = ["Silestone", "Dekton", "Caesarstone", "Cambria", "HanStone", "MSI Q Premium", "Vicostone", "LG Viatera", "Samsung Radianz",
+    "Corian Quartz", "Wilsonart Quartz", "Compac", "Technistone", "Quartzforms", "Neolith", "Lapitec", "Cosentino Sensa", "Daltile ONE Quartz",
+    "Pental Quartz", "Q Quartz", "Натуральный камень"];
+  (function () { var dl = document.getElementById("makerList"); MAKERS.forEach(function (m) { var o = document.createElement("option"); o.value = m; dl.appendChild(o); }); })();
   var iCell = document.getElementById("iCell"), iW = document.getElementById("iW"), iH = document.getElementById("iH");
   var iForm = document.getElementById("iForm"), iPh = document.getElementById("iPh"), iErr = document.getElementById("iErr");
   var pendingImg = "";
@@ -1636,6 +1651,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     document.getElementById("iKindL").textContent = L.kind;
     document.getElementById("iCellL").textContent = L.cell;
     document.getElementById("iJobL").textContent = L.jobLabel;
+    document.getElementById("iMakerL").textContent = L.maker;
     document.getElementById("iWL").textContent = L.w;
     document.getElementById("iHL").textContent = L.h;
     document.getElementById("iFormL").textContent = L.form;
@@ -1704,7 +1720,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
   function openItemForm() {
     iKind.innerHTML = ""; iForm.innerHTML = "";
     document.getElementById("iCode").value = "";
-    iName.value = ""; iCell.value = ""; iJob.value = ""; iW.value = ""; iH.value = ""; iPh.value = "";
+    iName.value = ""; iMaker.value = ""; iCell.value = ""; iJob.value = ""; iW.value = ""; iH.value = ""; iPh.value = "";
     iErr.textContent = ""; pendingImg = ""; pendingMeas = null; autoMode = false;
     document.getElementById("iCands").innerHTML = "";
     itemFormLabels();
@@ -1818,6 +1834,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     var item = {
       name: name, kind: iKind.value, cell: iCell.value.trim() || "—", code: code, st: "ok", form: iForm.value, img: pendingImg,
       size: sizeText(), meas: pendingMeas || undefined, jobRef: iJob.value.trim() || undefined,
+      maker: iMaker.value.trim() || undefined, addedAt: new Date().toISOString(), addedBy: whoAmI() || undefined,
       when: String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0")
     };
     ADDED.push(item);
@@ -1843,6 +1860,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     var item = {
       name: name, kind: iKind.value, cell: cell, code: codeNow, st: "ok", form: iForm.value, img: pendingImg,
       size: Math.round(W * 25.4) + " × " + Math.round(H * 25.4), meas: pendingMeas || undefined, jobRef: iJob.value.trim() || undefined,
+      maker: iMaker.value.trim() || undefined, addedAt: new Date().toISOString(), addedBy: whoAmI() || undefined,
       when: String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0")
     };
     ADDED.push(item);
