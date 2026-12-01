@@ -259,7 +259,7 @@ body.login-open .center{z-index:60}
       <form id="loginForm" autocomplete="off">
         <h2 id="loginTitle">Вход</h2>
         <label for="email" id="emailRow"><span id="emailLabel">E-mail</span>
-          <input id="email" name="email" type="email" autocomplete="username" class="fld">
+          <input id="email" name="email" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" class="fld">
         </label>
         <label for="pw" id="pwRow"><span id="pwLabel">Пароль</span>
           <span class="pwrow">
@@ -584,17 +584,17 @@ body.login-open .center{z-index:60}
   /* ---------- Окно входа (превью: пароль никуда не отправляется и не сохраняется) ---------- */
   var LOGIN = {
     ru: { enter: "Войти", title: "Вход", pw: "Пароль", show: "Показать", hide: "Скрыть", back: "Назад", submit: "Войти",
-          email: "E-mail", emailEmpty: "Введите e-mail.", emailBad: "Проверьте e-mail: в нём похоже ошибка.",
+          email: "Логин", emailAdmin: "E-mail", emailEmpty: "Введите логин.", emailBad: "Проверьте логин или e-mail: похоже, ошибка.",
           forgotNote: "Превью: письмо для сброса пароля не отправляется.",
           empty: "Введите пароль.", wrong: "Пароль не подошёл. Попробуйте ещё раз.",
           demo: "Превью: проверка пароля ещё не подключена.", forgot: "Забыли пароль?" },
     fr: { enter: "Se connecter", title: "Connexion", pw: "Mot de passe", show: "Afficher", hide: "Masquer", back: "Retour", submit: "Se connecter",
-          email: "E-mail", emailEmpty: "Saisissez votre e-mail.", emailBad: "Vérifiez l’e-mail : il semble contenir une erreur.",
+          email: "Identifiant", emailAdmin: "E-mail", emailEmpty: "Saisissez votre identifiant.", emailBad: "Vérifiez l’identifiant ou l’e-mail : il semble y avoir une erreur.",
           forgotNote: "Aperçu : l’e-mail de réinitialisation n’est pas envoyé.",
           empty: "Saisissez le mot de passe.", wrong: "Mot de passe incorrect. Réessayez.",
           demo: "Aperçu : la vérification du mot de passe n’est pas encore branchée.", forgot: "Mot de passe oublié ?" },
     en: { enter: "Sign in", title: "Sign in", pw: "Password", show: "Show", hide: "Hide", back: "Back", submit: "Sign in",
-          email: "E-mail", emailEmpty: "Enter your e-mail.", emailBad: "Check the e-mail: it looks wrong.",
+          email: "Login", emailAdmin: "E-mail", emailEmpty: "Enter your login.", emailBad: "Check the login or e-mail: it looks wrong.",
           forgotNote: "Preview: the reset e-mail is not sent.",
           empty: "Enter the password.", wrong: "Wrong password. Try again.",
           demo: "Preview: password check is not connected yet.", forgot: "Forgot password?" }
@@ -658,7 +658,7 @@ body.login-open .center{z-index:60}
     cancelBtn.textContent = L.back;
     submitBtn.textContent = L.submit;
     $("demoNote").textContent = T.proto;
-    $("emailLabel").textContent = L.email;
+    $("emailLabel").textContent = cur.section === "admin" ? (L.emailAdmin || "E-mail") : L.email;
     $("forgotBtn").textContent = L.forgot || "Забыли пароль?";
     $("modeNote").textContent = cur.mode === "setAdmin" ? T.firstAdmin : cur.mode === "change" ? T.mustChange : "";
     errEl.textContent = "";
@@ -744,7 +744,7 @@ body.login-open .center{z-index:60}
     }
     var mail = $("email").value.trim();
     if (!mail) return fail(L.emailEmpty);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return fail(L.emailBad);
+    if (mail.indexOf("@") >= 0 ? !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail) : A.toLogin(mail).length < 2) return fail(L.emailBad);
     if (!pwInput.value) return fail(L.empty);
     submitBtn.disabled = true; errEl.textContent = T.wait;
     A.login(cur.section, mail, pwInput.value).then(function (r) {
@@ -823,7 +823,7 @@ body.login-open .center{z-index:60}
 
   /* ---------- Испанский ---------- */
   LOGIN.es = { enter: "Entrar", title: "Acceso", pw: "Contraseña", show: "Mostrar", hide: "Ocultar", back: "Atrás", submit: "Entrar",
-    email: "E-mail", emailEmpty: "Introduzca el e-mail.", emailBad: "Revise el e-mail: parece que hay un error.",
+    email: "Usuario", emailAdmin: "E-mail", emailEmpty: "Introduzca su usuario.", emailBad: "Revise el usuario o el e-mail: parece que hay un error.",
     forgot: "¿Olvidó la contraseña?", forgotNote: "Vista previa: el correo para restablecer la contraseña no se envía.",
     empty: "Introduzca la contraseña.", wrong: "La contraseña no coincide. Inténtelo de nuevo.",
     demo: "Vista previa: la comprobación de la contraseña aún no está conectada." };

@@ -217,6 +217,28 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
     });
   }
 
+  await step("worker without e-mail: login filled from the name, then signs in by login only", async function () {
+    await home("ru"); await signIn("#goAdmin", "andrey_sazonov@icloud.com", "adminpass1");
+    await p.waitForURL(/app\.html\?s=admin/, { timeout: 15000 }); await p.waitForSelector("#staffForm", { timeout: 5000 });
+    await p.fill("#sfName", "Пётр Иванов");
+    assert.strictEqual(await p.inputValue("#sfEmail"), "petr.ivanov");
+    await p.selectOption("#sfSection", "shop"); await p.fill("#sfPw", "temp12345");
+    await p.click("#sfAdd"); await p.waitForFunction(function () { return /Пётр/.test((document.getElementById("sfMsg") || {}).textContent || ""); }, null, { timeout: 10000 });
+    var view = await p.textContent("#view");
+    assert.ok(view.indexOf("petr.ivanov") >= 0 && view.indexOf("staff.slabwise.ca") < 0, "login not shown cleanly");
+    await p.fill("#sfName", "Другой"); await p.fill("#sfEmail", "Petr.Ivanov"); await p.fill("#sfPw", "temp12345");
+    await p.click("#sfAdd"); await p.waitForFunction(function () { return /занят/.test((document.getElementById("sfMsg") || {}).textContent || ""); }, null, { timeout: 10000 });
+    await p.click("#logoutBtn"); await p.waitForURL(/index\.html/);
+    await home("ru");
+    await p.click("#goShop"); await p.waitForSelector("#login.open");
+    assert.strictEqual((await p.textContent("#emailLabel")).trim(), "Логин");
+    await p.click("#cancelBtn");
+    await signIn("#goShop", "Petr.Ivanov", "temp12345");
+    assert.ok(await p.isVisible("#newPw"), "no change-password step");
+    await p.fill("#newPw", "petrpass9"); await p.fill("#newPw2", "petrpass9"); await p.click("#submitBtn");
+    await p.waitForURL(/app\.html\?s=shop/, { timeout: 15000 });
+  });
+
   await step("no page errors", async function () { assert.deepStrictEqual(errs, []); });
   await b.close(); srv.kill();
   results.forEach(function (r) { console.log(r); });

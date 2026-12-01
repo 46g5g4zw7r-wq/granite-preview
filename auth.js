@@ -14,6 +14,26 @@
   function ss() { return root.sessionStorage; }
   function normEmail(e) { return String(e || "").trim().toLowerCase(); }
 
+  // Сотрудники входят по логину; Supabase нужен e-mail — логин превращается во внутренний адрес
+  var STAFF_DOMAIN = "staff.slabwise.ca";
+  var TR = { "а":"a","б":"b","в":"v","г":"g","д":"d","е":"e","ё":"e","ж":"zh","з":"z","и":"i","й":"y","к":"k","л":"l","м":"m","н":"n","о":"o",
+    "п":"p","р":"r","с":"s","т":"t","у":"u","ф":"f","х":"kh","ц":"ts","ч":"ch","ш":"sh","щ":"shch","ъ":"","ы":"y","ь":"","э":"e","ю":"yu","я":"ya",
+    "é":"e","è":"e","ê":"e","ë":"e","à":"a","â":"a","ç":"c","î":"i","ï":"i","ô":"o","û":"u","ù":"u","ü":"u","ñ":"n","á":"a","í":"i","ó":"o","ú":"u" };
+  function toLogin(s) {
+    return String(s || "").trim().toLowerCase().split("").map(function (c) { return TR[c] !== undefined ? TR[c] : c; }).join("")
+      .replace(/\s+/g, ".").replace(/[^a-z0-9._-]/g, "").replace(/\.{2,}/g, ".").replace(/^[.-]+|[.-]+$/g, "").slice(0, 30);
+  }
+  function loginOk(l) { return /^[a-z0-9][a-z0-9._-]{1,29}$/.test(l); }
+  // Что ввели в поле входа: e-mail (есть @) или логин сотрудника
+  function toEmail(input) {
+    var v = String(input || "").trim();
+    return v.indexOf("@") >= 0 ? normEmail(v) : toLogin(v) + "@" + STAFF_DOMAIN;
+  }
+  function displayLogin(email) {
+    var e = normEmail(email), suf = "@" + STAFF_DOMAIN;
+    return e.slice(-suf.length) === suf ? e.slice(0, -suf.length) : e;
+  }
+
   // Строки сотрудников из локальной копии: [имя, должность, e-mail, смена, раздел]
   function staff() {
     var r = read(ls(), STAFF_KEY, []);
@@ -38,17 +58,18 @@
     });
   }
   function addStaff(p) {
-    var email = normEmail(p.email);
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return Promise.reject(new Error("email"));
+    var raw = String(p.login || p.email || "").trim();
+    var email = toEmail(raw);
+    if (raw.indexOf("@") >= 0 ? !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) : !loginOk(toLogin(raw))) return Promise.reject(new Error("email"));
     if (staff().some(function (s) { return s.email === email; })) return Promise.reject(new Error("exists"));
     if (String(p.tempPw || "").length < MIN_PW) return Promise.reject(new Error("short"));
     return staffCall({ action: "add", email: email, tempPw: p.tempPw, name: String(p.name || "").trim(),
       position: String(p.position || "").trim(), shift: String(p.shift || "").trim(), section: p.section === "office" ? "office" : "shop" });
   }
-  function removeStaff(email) { return staffCall({ action: "remove", email: normEmail(email) }); }
+  function removeStaff(email) { return staffCall({ action: "remove", email: toEmail(email) }); }
   function resetTempPw(email, pw) {
     if (String(pw || "").length < MIN_PW) return Promise.reject(new Error("short"));
-    return staffCall({ action: "reset", email: normEmail(email), pw: pw });
+    return staffCall({ action: "reset", email: toEmail(email), pw: pw });
   }
 
   function adminExists() {
@@ -73,7 +94,7 @@
     if (SECTIONS.indexOf(section) < 0) return Promise.resolve({ ok: false, reason: "section" });
     var b = B();
     if (!b) return Promise.resolve({ ok: false, reason: "net" });
-    return b.signIn(normEmail(email), pw).then(function (u) {
+    return b.signIn(toEmail(email), pw).then(function (u) {
       if (!u) return { ok: false, reason: "wrong" };
       return b.myProfile(u.id).then(function (p) {
         if (!p) { b.signOut(); return { ok: false, reason: "nouser" }; }
@@ -91,7 +112,7 @@
     var b = B();
     if (!b) return Promise.resolve({ ok: false, reason: "net" });
     return b.user().then(function (u) {
-      var signed = u && normEmail(u.email) === normEmail(email) ? Promise.resolve(u) : b.signIn(normEmail(email), oldPw);
+      var signed = u && normEmail(u.email) === toEmail(email) ? Promise.resolve(u) : b.signIn(toEmail(email), oldPw);
       return signed.then(function (u2) {
         if (!u2) return { ok: false, reason: "wrong" };
         return b.updatePassword(newPw).then(function (ok) {
@@ -115,7 +136,7 @@
   }
 
   var api = { SECTIONS: SECTIONS, MIN_PW: MIN_PW, staff: staff, refreshStaff: refreshStaff, addStaff: addStaff, removeStaff: removeStaff,
-    resetTempPw: resetTempPw, login: login, adminExists: adminExists, setAdminPw: setAdminPw, changePw: changePw,
+    resetTempPw: resetTempPw, login: login, toLogin: toLogin, toEmail: toEmail, displayLogin: displayLogin, STAFF_DOMAIN: STAFF_DOMAIN, adminExists: adminExists, setAdminPw: setAdminPw, changePw: changePw,
     session: session, logout: logout, can: can };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.SlabAuth = api;
 })(typeof window !== "undefined" ? window : globalThis);
