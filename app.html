@@ -115,6 +115,7 @@ html.sec-shop .sale{display:none!important}
 .measure{background:var(--quartz-50);border:1px solid var(--line);border-radius:16px;padding:16px 18px;display:grid;gap:10px;max-width:460px}
 .measure[hidden]{display:none}
 #role,#roleHint{display:none!important}
+.supportlink{display:inline-block;margin-top:14px;text-decoration:none}
 .siteqr{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:14px 0;padding:14px;border:1px solid var(--line,#e2d9c8);border-radius:12px;background:var(--card,#fff)}
 .siteqr .qrimg{background:#fff;padding:8px;border-radius:8px;line-height:0}
 .siteqr .qrimg img,.siteqr .qrimg canvas{width:160px;height:160px}
@@ -2061,10 +2062,10 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
   // Один общий QR: сотрудник наводит камеру телефона и попадает на страницу входа
   var SITE_URL = "https://slabtrail.com/";
   var SITE_QR_T = {
-    ru: { title: "QR-код для входа", text: "Покажите сотруднику: он наводит камеру телефона на код и попадает на сайт. Дальше выбирает свой раздел и входит по логину и паролю.", print: "Распечатать" },
-    fr: { title: "Code QR pour se connecter", text: "Montrez-le à l’employé : il vise le code avec l’appareil photo du téléphone et arrive sur le site. Ensuite il choisit sa section et se connecte avec son identifiant et son mot de passe.", print: "Imprimer" },
-    en: { title: "Sign-in QR code", text: "Show it to an employee: they point the phone camera at the code and land on the site. Then they pick their section and sign in with their login and password.", print: "Print" },
-    es: { title: "Código QR para entrar", text: "Muéstrelo al empleado: apunta la cámara del teléfono al código y llega al sitio. Luego elige su sección y entra con su usuario y contraseña.", print: "Imprimir" }
+    ru: { title: "QR-код для входа", text: "Покажите сотруднику: он наводит камеру телефона на код и попадает на сайт. Дальше выбирает свой раздел и входит по логину и паролю.", print: "Распечатать", support: "Поддержка SlabTrail" },
+    fr: { title: "Code QR pour se connecter", text: "Montrez-le à l’employé : il vise le code avec l’appareil photo du téléphone et arrive sur le site. Ensuite il choisit sa section et se connecte avec son identifiant et son mot de passe.", print: "Imprimer", support: "Assistance SlabTrail" },
+    en: { title: "Sign-in QR code", text: "Show it to an employee: they point the phone camera at the code and land on the site. Then they pick their section and sign in with their login and password.", print: "Print", support: "SlabTrail support" },
+    es: { title: "Código QR para entrar", text: "Muéstrelo al empleado: apunta la cámara del teléfono al código y llega al sitio. Luego elige su sección y entra con su usuario y contraseña.", print: "Imprimir", support: "Soporte de SlabTrail" }
   };
   function siteQrBlock() {
     var q = SITE_QR_T[lang] || SITE_QR_T.ru;
@@ -2174,6 +2175,10 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     });
     box.appendChild(f);
     var note = document.createElement("p"); note.className = "sample"; note.textContent = t.proto; box.appendChild(note);
+    // Поддержка видна только админу: писать разработчику будет он, а не каждый сотрудник
+    var sq = SITE_QR_T[lang] || SITE_QR_T.ru;
+    var sup = document.createElement("a"); sup.id = "supportLink"; sup.className = "btn sm supportlink"; sup.href = "mailto:support@slabtrail.com";
+    sup.textContent = "✉ " + sq.support + ": support@slabtrail.com"; box.appendChild(sup);
   }
 
   // Пробный период: 30 дней с первого входа, +30 один раз, если на складе 50+ кусков (только показ)

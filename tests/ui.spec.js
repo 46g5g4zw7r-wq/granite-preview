@@ -170,6 +170,21 @@ function dims(text) { var m = /([\d.]+)\s*×\s*([\d.]+)/.exec(text || ""); retur
     await p2.close();
   });
 
+  await step("home on a phone: no Support button (it lives on the admin page), play hint stays on screen", async function () {
+    for (var vp of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
+      var c3 = await b.newContext({ viewport: vp, isMobile: true, hasTouch: true }); await c3.addInitScript({ content: FAKE });
+      var p3 = await c3.newPage();
+      await p3.goto("http://localhost:8766/index.html"); await p3.waitForTimeout(3800);
+      var r = await p3.evaluate(function () {
+        var h = document.getElementById("hint").getBoundingClientRect(), e = document.getElementById("goShop").getBoundingClientRect();
+        return { support: document.querySelectorAll("#supportLink, a[href^='mailto:']").length, hintTop: h.top, shopBottom: e.bottom };
+      });
+      await c3.close();
+      assert.strictEqual(r.support, 0, "support still on the home page");
+      assert.ok(r.hintTop >= r.shopBottom, vp.width + "x" + vp.height + " hint overlaps buttons: " + JSON.stringify(r));
+    }
+  });
+
   await step("open three times in a row without console errors", async function () {
     for (var i = 0; i < 3; i++) {
       await p.click("#shopAdd"); await measure("/tmp/scene.jpg");

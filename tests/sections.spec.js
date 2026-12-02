@@ -265,6 +265,7 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
     await p.waitForFunction(function () { var q = document.querySelector("#siteQr .qrimg"); return q && q.querySelector("img[src^='data:'], canvas"); }, null, { timeout: 5000 });
     assert.strictEqual(await p.locator("#view .qrimg").count(), 1, "QR must be one, not per employee");
     assert.ok(/slabtrail\.com/.test(await p.textContent("#siteQr")), "no address under QR");
+    assert.strictEqual(await p.getAttribute("#supportLink", "href"), "mailto:support@slabtrail.com", "no support on the admin page");
     await p.click("#logoutBtn"); await p.waitForURL(/index\.html/);
   });
 
