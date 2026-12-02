@@ -128,6 +128,14 @@
     }, function () { return { ok: false, reason: "net" }; });
   }
 
+  // «Забыли пароль?» у админа: письмо со ссылкой на reset.html
+  function requestReset(email) {
+    var b = B(), e = normEmail(email);
+    if (!b) return Promise.resolve({ ok: false, reason: "net" });
+    if (e.indexOf("@") < 1 || e.slice(-STAFF_DOMAIN.length - 1) === "@" + STAFF_DOMAIN) return Promise.resolve({ ok: false, reason: "email" });
+    var to = new URL("reset.html", location.href).href.split("#")[0].split("?")[0];
+    return b.sendReset(e, to).then(function (ok) { return { ok: !!ok, reason: ok ? "" : "net" }; }, function () { return { ok: false, reason: "net" }; });
+  }
   function session() {
     var s = read(ss(), SES_KEY, null) || read(ls(), SES_KEY, null);
     return s && SECTIONS.indexOf(s.section) >= 0 ? s : null;
@@ -142,7 +150,7 @@
     return s.admin || s.section === section;
   }
 
-  var api = { SECTIONS: SECTIONS, MIN_PW: MIN_PW, staff: staff, refreshStaff: refreshStaff, addStaff: addStaff, removeStaff: removeStaff,
+  var api = { requestReset: requestReset, SECTIONS: SECTIONS, MIN_PW: MIN_PW, staff: staff, refreshStaff: refreshStaff, addStaff: addStaff, removeStaff: removeStaff,
     resetTempPw: resetTempPw, login: login, toLogin: toLogin, toEmail: toEmail, displayLogin: displayLogin, STAFF_DOMAIN: STAFF_DOMAIN, adminExists: adminExists, setAdminPw: setAdminPw, changePw: changePw,
     session: session, logout: logout, can: can };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.SlabAuth = api;

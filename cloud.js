@@ -87,6 +87,8 @@
       signOut: function () { return sb.auth.signOut({ scope: "local" }).catch(function () {}); },
       user: function () { return sb.auth.getSession().then(function (r) { return r.data && r.data.session ? r.data.session.user : null; }); },
       updatePassword: function (pw) { return sb.auth.updateUser({ password: pw }).then(function (r) { return !r.error; }); },
+      // Письмо со ссылкой для нового пароля (идёт через SMTP, подключённый в Supabase)
+      sendReset: function (email, redirectTo) { return sb.auth.resetPasswordForEmail(email, { redirectTo: redirectTo }).then(function (r) { return !r.error; }); },
       rpc: function (name, args) { return sb.rpc(name, args || {}).then(ok); },
       myProfile: function (id) { return sb.from("profiles").select("*").eq("id", id).maybeSingle().then(ok); },
       profiles: function () { return sb.from("profiles").select("*").then(ok); },

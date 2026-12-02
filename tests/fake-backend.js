@@ -26,6 +26,9 @@
       },
       signOut: function () { localStorage.removeItem("__fakeUser"); return Promise.resolve(); },
       user: function () { return Promise.resolve(me()); },
+      sendReset: function (email, redirectTo) {
+        var d = db(); d.resets = d.resets || []; d.resets.push({ email: email, redirectTo: redirectTo }); save(d); return Promise.resolve(true);
+      },
       updatePassword: function (pw) {
         var u = me(); if (!u) return Promise.resolve(false);
         var d = db(); d.users[u.email].pw = pw; save(d); return Promise.resolve(true);

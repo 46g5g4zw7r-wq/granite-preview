@@ -300,6 +300,43 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
     assert.ok((await p.textContent("#liveList")).indexOf("Полировщик") >= 0, "running job does not show the position");
   });
 
+  await step("admin forgot password: reset e-mail requested, link page sets a new password, then sign in with it", async function () {
+    await p.evaluate(function () { window.SlabAuth && window.SlabAuth.logout(); });
+    await home("ru");
+    await p.waitForFunction(function () { return !!window.SlabAuth && !!document.getElementById("goAdmin"); });
+    await p.click("#goAdmin"); await p.waitForSelector("#login.open");
+    await p.click("#forgotBtn");
+    assert.ok(/e-mail/i.test(await p.textContent("#err")), "asks for the e-mail first: " + await p.textContent("#err"));
+    await p.fill("#email", "andrey_sazonov@icloud.com"); await p.click("#forgotBtn");
+    await p.waitForFunction(function () { return /отправ/i.test(document.getElementById("err").textContent + document.getElementById("modeNote").textContent); }, null, { timeout: 5000 });
+    var call = await p.evaluate(function () { var d = JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); return (d.resets || []).slice(-1)[0]; });
+    assert.ok(call && call.email === "andrey_sazonov@icloud.com" && /\/reset\.html$/.test(call.redirectTo), JSON.stringify(call));
+    // переход по ссылке из письма: Supabase создаёт сессию восстановления
+    await p.evaluate(function () {
+      var d = JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB"));
+      var u = d.users["andrey_sazonov@icloud.com"];
+      Storage.prototype.setItem.call(localStorage, "__fakeUser", JSON.stringify({ id: u.id, email: u.email }));
+    });
+    await p.goto(B + "reset.html"); await p.waitForSelector("#rPw");
+    await p.fill("#rPw", "short"); await p.fill("#rPw2", "short"); await p.click("#rOk");
+    assert.ok(/8/.test(await p.textContent("#rErr")), "short password accepted");
+    await p.fill("#rPw", "brandnew99"); await p.fill("#rPw2", "brandnew9"); await p.click("#rOk");
+    assert.ok(/совпада/i.test(await p.textContent("#rErr")), "mismatch accepted");
+    await p.fill("#rPw2", "brandnew99"); await p.click("#rOk");
+    await p.waitForURL(/index\.html/, { timeout: 10000 });
+    await home("ru"); await signIn("#goAdmin", "andrey_sazonov@icloud.com", "brandnew99");
+    await p.waitForURL(/app\.html\?s=admin/, { timeout: 15000 });
+    await p.click("#logoutBtn"); await p.waitForURL(/index\.html/);
+    // вернуть пароль для следующих шагов
+    await p.evaluate(function () { var d = JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); d.users["andrey_sazonov@icloud.com"].pw = "adminpass1"; Storage.prototype.setItem.call(localStorage, "__fakeDB", JSON.stringify(d)); });
+  });
+
+  await step("reset page without a valid link says the link is expired", async function () {
+    await p.evaluate(function () { localStorage.removeItem("__fakeUser"); });
+    await p.goto(B + "reset.html"); await p.waitForTimeout(500);
+    assert.ok(/ссылк/i.test(await p.textContent("#rErr")) && await p.isHidden("#rForm"), "no expired-link message");
+  });
+
   await step("no page errors", async function () { assert.deepStrictEqual(errs, []); });
   await b.close(); srv.kill();
   results.forEach(function (r) { console.log(r); });

@@ -606,28 +606,32 @@ body.login-open .center{z-index:60}
           other: "Ваш раздел — {s}. Войдите через кнопку «{s}».", wrongCred: "Неверный e-mail или пароль.",
           short: "Пароль должен быть не короче 8 символов.", same: "Новый пароль должен отличаться от временного.", mismatch: "Пароли не совпадают.", wait: "Проверяю…",
           proto: "", net: "Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.", notOwner: "Первый вход администратора доступен только владельцу (его e-mail).",
-          forgot: "Забыли пароль? Обратитесь к администратору — он выдаст временный пароль." },
+          forgot: "Забыли пароль? Обратитесь к администратору — он выдаст временный пароль.",
+          needEmail: "Введите свой e-mail выше и нажмите «Забыли пароль?» ещё раз.", resetSent: "Письмо со ссылкой отправлено на {e}. Откройте его и задайте новый пароль. Нет письма — проверьте «Спам».", resetFail: "Не удалось отправить письмо. Проверьте интернет и попробуйте позже." },
     fr: { office: "Bureau", admin: "Admin", shop: "Atelier", pw2: "Répétez le mot de passe", newPw: "Nouveau mot de passe", newPw2: "Répétez le nouveau mot de passe",
           firstAdmin: "Première connexion de l’administrateur : choisissez un mot de passe (8 caractères minimum).",
           mustChange: "C’est un mot de passe temporaire de l’administrateur. Choisissez le vôtre (8 caractères minimum).",
           other: "Votre section : {s}. Connectez-vous avec le bouton « {s} ».", wrongCred: "E-mail ou mot de passe incorrect.",
           short: "Le mot de passe doit contenir au moins 8 caractères.", same: "Le nouveau mot de passe doit être différent du temporaire.", mismatch: "Les mots de passe ne correspondent pas.", wait: "Vérification…",
           proto: "", net: "Pas de connexion au serveur. Vérifiez Internet et réessayez.", notOwner: "La première connexion administrateur est réservée au propriétaire (son e-mail).",
-          forgot: "Mot de passe oublié ? Demandez à l’administrateur un mot de passe temporaire." },
+          forgot: "Mot de passe oublié ? Demandez à l’administrateur un mot de passe temporaire.",
+          needEmail: "Saisissez votre e-mail ci-dessus, puis touchez à nouveau « Mot de passe oublié ? ».", resetSent: "Un e-mail avec un lien a été envoyé à {e}. Ouvrez-le pour choisir un nouveau mot de passe. Pas d’e-mail ? Vérifiez les indésirables.", resetFail: "Impossible d’envoyer l’e-mail. Vérifiez Internet et réessayez plus tard." },
     en: { office: "Office", admin: "Admin", shop: "Shop floor", pw2: "Repeat password", newPw: "New password", newPw2: "Repeat new password",
           firstAdmin: "First administrator sign-in: choose a password (at least 8 characters).",
           mustChange: "This is a temporary password from the administrator. Choose your own (at least 8 characters).",
           other: "Your section is {s}. Sign in with the “{s}” button.", wrongCred: "Wrong e-mail or password.",
           short: "The password must be at least 8 characters.", same: "The new password must differ from the temporary one.", mismatch: "Passwords do not match.", wait: "Checking…",
           proto: "", net: "No connection to the server. Check the internet and try again.", notOwner: "The first administrator sign-in is for the owner only (their e-mail).",
-          forgot: "Forgot your password? Ask the administrator for a temporary one." },
+          forgot: "Forgot your password? Ask the administrator for a temporary one.",
+          needEmail: "Type your e-mail above and press “Forgot password?” again.", resetSent: "An e-mail with a link was sent to {e}. Open it to set a new password. No e-mail? Check spam.", resetFail: "Could not send the e-mail. Check the internet and try again later." },
     es: { office: "Oficina", admin: "Admin", shop: "Taller", pw2: "Repita la contraseña", newPw: "Contraseña nueva", newPw2: "Repita la contraseña nueva",
           firstAdmin: "Primer acceso del administrador: elija una contraseña (mínimo 8 caracteres).",
           mustChange: "Es una contraseña temporal del administrador. Elija la suya (mínimo 8 caracteres).",
           other: "Su sección es {s}. Entre con el botón «{s}».", wrongCred: "E-mail o contraseña incorrectos.",
           short: "La contraseña debe tener al menos 8 caracteres.", same: "La contraseña nueva debe ser distinta de la temporal.", mismatch: "Las contraseñas no coinciden.", wait: "Comprobando…",
           proto: "", net: "Sin conexión con el servidor. Compruebe Internet e inténtelo de nuevo.", notOwner: "El primer acceso de administrador es solo para el propietario (su e-mail).",
-          forgot: "¿Olvidó la contraseña? Pida al administrador una temporal." }
+          forgot: "¿Olvidó la contraseña? Pida al administrador una temporal.",
+          needEmail: "Escriba su e-mail arriba y pulse de nuevo «¿Olvidó la contraseña?».", resetSent: "Se envió un correo con un enlace a {e}. Ábralo para elegir una contraseña nueva. ¿No llega? Revise el spam.", resetFail: "No se pudo enviar el correo. Compruebe Internet e inténtelo más tarde." }
   };
   // Главная — всегда с чистого листа: вернулся сюда — вышел из раздела (общий компьютер в офисе)
   if (window.SlabAuth) window.SlabAuth.logout();
@@ -706,7 +710,17 @@ body.login-open .center{z-index:60}
     showBtn.textContent = pwInput.type === "text" ? LOGIN[currentLang].hide : LOGIN[currentLang].show;
     pwInput.focus();
   });
-  $("forgotBtn").addEventListener("click", function () { errEl.textContent = S().forgot; });
+  $("forgotBtn").addEventListener("click", function () {
+    // Сотрудникам пароль сбрасывает админ; самому админу приходит письмо со ссылкой
+    if (cur.section !== "admin") { errEl.textContent = S().forgot; return; }
+    var e = $("email").value.trim();
+    if (e.indexOf("@") < 1) { errEl.textContent = S().needEmail; $("email").focus(); return; }
+    var btn = $("forgotBtn"); btn.disabled = true; errEl.textContent = S().wait;
+    window.SlabAuth.requestReset(e).then(function (r) {
+      btn.disabled = false;
+      errEl.textContent = r.ok ? S().resetSent.replace("{e}", e) : r.reason === "email" ? S().needEmail : S().resetFail;
+    });
+  });
 
   function shake() {
     loginBox.classList.remove("shake"); void loginBox.offsetWidth; loginBox.classList.add("shake");
