@@ -123,6 +123,7 @@ html.sec-shop .sale{display:none!important}
 .myjobs li:first-child{border-top:0}
 .myjobs li.on span:first-child{font-weight:700}
 .shopbtn[hidden]{display:none!important}
+html.no-stock #segRow,html.no-stock #grid,html.no-stock .toolbar,html.no-stock #sample,html.no-stock #found{display:none!important}
 .permbox{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;white-space:nowrap;cursor:pointer}
 .permbox input{width:18px;height:18px}
 .siteqr{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:14px 0;padding:14px;border:1px solid var(--line,#e2d9c8);border-radius:12px;background:var(--card,#fff)}
@@ -516,8 +517,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
       b.textContent = (k === "free" ? SLs.free : k === "resv" ? SLs.resvF : SLs.soldF) + " · " + scount[k];
       b.setAttribute("aria-pressed", String(saleFilter === k));
     });
-    var sh = document.getElementById("stockHelp");
-    if (sh && window.SlabHelp) { var wasOpen = sh.firstChild && sh.firstChild.open; sh.innerHTML = ""; var hb = window.SlabHelp.box(SECTION === "shop" ? "shop" : "stock", lang); if (wasOpen !== undefined && sh.dataset.done) hb.open = wasOpen; sh.dataset.done = "1"; sh.appendChild(hb); }
+    renderHelpBox();
     var segBtns = document.querySelectorAll("#formSeg button");
     var counts = { all: ITEMS.length, slab: 0, rest: 0 };
     ITEMS.forEach(function (x) { counts[formOf(x)]++; });
@@ -2287,8 +2287,17 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
       li.appendChild(a); li.appendChild(b); ul.appendChild(li);
     });
   }
+  function renderHelpBox() {
+    var sh = document.getElementById("stockHelp");
+    var key = SECTION === "shop" ? (document.documentElement.classList.contains("no-stock") ? "shopwork" : "shop") : "stock";
+    if (sh && window.SlabHelp) { var wasOpen = sh.firstChild && sh.firstChild.open; sh.innerHTML = ""; var hb = window.SlabHelp.box(key, lang); if (wasOpen !== undefined && sh.dataset.done) hb.open = wasOpen; sh.dataset.done = "1"; sh.appendChild(hb); }
+  }
   function applyShopRights() {
     var ok = canAddPieces();
+    // Работнику без галочки склад не нужен: прячем фильтры, поиск и список кусков
+    var was = document.documentElement.classList.contains("no-stock");
+    document.documentElement.classList.toggle("no-stock", !ok);
+    if (was !== !ok) renderHelpBox();
     document.getElementById("shopAdd").hidden = !ok;
     document.getElementById("shopScan").hidden = !ok;
   }

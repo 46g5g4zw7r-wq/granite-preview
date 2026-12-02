@@ -486,6 +486,8 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
     assert.ok(await p.isHidden("#shopAdd"), "Add piece visible to a worker without permission");
     assert.ok(await p.isHidden("#shopScan"), "Scan visible to a worker without permission");
     assert.ok(await p.isVisible("#shopMeasure") && await p.isVisible("#shopWork"), "measure / check-in missing");
+    for (var sid of ["#segRow", "#grid", "#search"]) assert.ok(!(await p.isVisible(sid)), sid + " (stock) visible to a worker");
+    assert.ok(!/Добавить кусок/.test(await p.textContent("#stockHelp")) && /Отметка работы/.test(await p.textContent("#stockHelp")), "worker help: " + await p.textContent("#stockHelp"));
     var nums = await p.$$eval("#kpis .kpi b", function (b) { return b.map(function (x) { return +x.textContent; }); });
     var lbls = (await p.$$eval("#kpis .kpi span", function (b) { return b.map(function (x) { return x.textContent; }); })).join("|");
     assert.deepStrictEqual(nums, [1, 1, 2], lbls);
@@ -509,6 +511,7 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
     await asPol();
     await openApp("shop");
     assert.ok(await p.isVisible("#shopAdd") && await p.isVisible("#shopScan"), "permission not applied");
+    assert.ok(await p.isVisible("#segRow") && await p.isVisible("#search"), "stock hidden from a worker who adds pieces");
   });
 
   await step("no page errors", async function () { assert.deepStrictEqual(errs, []); });

@@ -47,6 +47,20 @@
            "Una pieza reservada para otro trabajo no se puede tomar: consulte a la oficina.",
            "Arriba: sus contadores y sus trabajos. «Escanear QR» y «Añadir pieza» solo aparecen si el administrador marcó «Añade piezas»."]
     },
+    shopwork: {
+      ru: ["Сверху — сколько у вас работ сейчас в работе, сколько закончено сегодня и всего. Ниже — список ваших работ.",
+           "«✅ Отметка работы» — введите или отсканируйте номер работы, нажмите «Начать», а когда закончили — «Закончить». Ваша работа уже указана админом.",
+           "«📐 Сфотографировать и измерить» — размер остатка по фото с маркером."],
+      fr: ["En haut : vos travaux en cours, terminés aujourd’hui et au total. En dessous, la liste de vos travaux.",
+           "« ✅ Pointage du travail » : saisissez ou scannez le numéro, « Commencer », puis « Terminer ». Votre poste est déjà indiqué par l’administrateur.",
+           "« 📐 Photographier et mesurer » : taille d’une chute par photo avec le marqueur."],
+      en: ["At the top: your jobs in progress, finished today and in total. Below: the list of your jobs.",
+           "“✅ Work check-in”: type or scan the job number, press Start, then Finish when done. Your job is already set by the admin.",
+           "“📐 Photograph and measure”: remnant size from a photo with the marker."],
+      es: ["Arriba: sus trabajos en curso, terminados hoy y en total. Debajo, la lista de sus trabajos.",
+           "«✅ Registro de trabajo»: escriba o escanee el número, pulse Empezar y luego Terminar. Su puesto ya lo indicó el administrador.",
+           "«📐 Fotografiar y medir»: medida de un resto con el marcador."]
+    },
     intake: {
       ru: ["Все поступившие куски, новые сверху: когда, производитель, название, размер и кто принял.",
            "Строка появляется сама, когда кусок заводят через «+ Добавить» или скан наклейки.",
