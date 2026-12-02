@@ -93,11 +93,20 @@
     var v = { section: p.section, admin: p.section === "admin", email: p.email, name: p.name || "", position: p.position || "" };
     write(ss(), SES_KEY, v); write(ls(), SES_KEY, v);
   }
+  // Токен защиты от ботов (если она включена); не прошла — понятная ошибка вместо «нет связи»
+  function captcha() {
+    var c = root.SlabCaptcha;
+    return c && c.enabled() ? c.token().then(function (t) { return { t: t }; }, function () { return { fail: true }; }) : Promise.resolve({ t: undefined });
+  }
   function login(section, email, pw) {
     if (SECTIONS.indexOf(section) < 0) return Promise.resolve({ ok: false, reason: "section" });
     var b = B();
     if (!b) return Promise.resolve({ ok: false, reason: "net" });
-    return b.signIn(toEmail(email), pw).then(function (u) {
+    return captcha().then(function (c) {
+      if (c.fail) return { captchaFail: true };
+      return b.signIn(toEmail(email), pw, c.t);
+    }).then(function (u) {
+      if (u && u.captchaFail) return { ok: false, reason: "captcha" };
       if (!u) return { ok: false, reason: "wrong" };
       return b.myProfile(u.id).then(function (p) {
         if (!p) { b.signOut(); return { ok: false, reason: "nouser" }; }
@@ -115,7 +124,8 @@
     var b = B();
     if (!b) return Promise.resolve({ ok: false, reason: "net" });
     return b.user().then(function (u) {
-      var signed = u && normEmail(u.email) === toEmail(email) ? Promise.resolve(u) : b.signIn(toEmail(email), oldPw);
+      var signed = u && normEmail(u.email) === toEmail(email) ? Promise.resolve(u)
+        : captcha().then(function (c) { return c.fail ? null : b.signIn(toEmail(email), oldPw, c.t); });
       return signed.then(function (u2) {
         if (!u2) return { ok: false, reason: "wrong" };
         return b.updatePassword(newPw).then(function (ok) {
@@ -134,7 +144,10 @@
     if (!b) return Promise.resolve({ ok: false, reason: "net" });
     if (e.indexOf("@") < 1 || e.slice(-STAFF_DOMAIN.length - 1) === "@" + STAFF_DOMAIN) return Promise.resolve({ ok: false, reason: "email" });
     var to = new URL("reset.html", location.href).href.split("#")[0].split("?")[0];
-    return b.sendReset(e, to).then(function (ok) { return { ok: !!ok, reason: ok ? "" : "net" }; }, function () { return { ok: false, reason: "net" }; });
+    return captcha().then(function (c) {
+      if (c.fail) return { ok: false, reason: "captcha" };
+      return b.sendReset(e, to, c.t).then(function (ok) { return { ok: !!ok, reason: ok ? "" : "net" }; });
+    }).catch(function () { return { ok: false, reason: "net" }; });
   }
   function session() {
     var s = read(ss(), SES_KEY, null) || read(ls(), SES_KEY, null);

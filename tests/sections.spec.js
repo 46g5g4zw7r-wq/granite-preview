@@ -337,6 +337,31 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
     assert.ok(/ссылк/i.test(await p.textContent("#rErr")) && await p.isHidden("#rForm"), "no expired-link message");
   });
 
+  await step("captcha: with a site key, sign-in and the reset e-mail carry a Turnstile token", async function () {
+    var c2 = await b.newContext();
+    await c2.addInitScript({ content: require("./fake-init.js")({ as: "admin" }) });
+    await c2.addInitScript({ content: "window.__TEST_CAPTCHA_SITEKEY='test-key';var __n=0;window.turnstile={render:function(el,o){window.__tsOpts=o;var d=document.createElement('div');d.className='ts-stub';el.appendChild(d);return 'w1';},execute:function(){__n++;var o=window.__tsOpts;setTimeout(function(){o.callback('tok-'+__n);},10);},reset:function(){},remove:function(){}};" });
+    var q = await c2.newPage(); var qerr = []; q.on("pageerror", function (e) { qerr.push(e.message); });
+    await q.goto(B + "index.html"); await q.waitForTimeout(300);
+    await q.evaluate(function () { sessionStorage.clear(); });
+    await q.waitForFunction(function () { return !!window.SlabAuth && !!document.getElementById("goAdmin"); });
+    await q.click("#goAdmin"); await q.waitForSelector("#login.open");
+    assert.ok(await q.locator("#login .ts-stub").count() === 1, "no captcha widget in the login form");
+    await q.fill("#email", "andrey_sazonov@icloud.com"); await q.fill("#pw", "adminpass1"); await q.click("#submitBtn");
+    await q.waitForURL(/app\.html\?s=admin/, { timeout: 15000 });
+    var caps = await q.evaluate(function () { return JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")).captchas || []; });
+    assert.ok(caps.length && /^tok-/.test(caps[caps.length - 1]), "sign-in without captcha token: " + JSON.stringify(caps));
+    await q.click("#logoutBtn"); await q.waitForURL(/index\.html/);
+    await q.waitForFunction(function () { return !!window.SlabAuth && !!document.getElementById("goAdmin"); });
+    await q.click("#goAdmin"); await q.waitForSelector("#login.open");
+    await q.fill("#email", "andrey_sazonov@icloud.com"); await q.click("#forgotBtn");
+    await q.waitForFunction(function () { return /отправ/i.test(document.getElementById("err").textContent); }, null, { timeout: 5000 });
+    var reset = await q.evaluate(function () { var d = JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); return (d.resets || []).slice(-1)[0]; });
+    assert.ok(reset && /^tok-/.test(reset.captcha || ""), "reset without captcha token: " + JSON.stringify(reset));
+    assert.deepStrictEqual(qerr, []);
+    await c2.close();
+  });
+
   await step("no page errors", async function () { assert.deepStrictEqual(errs, []); });
   await b.close(); srv.kill();
   results.forEach(function (r) { console.log(r); });

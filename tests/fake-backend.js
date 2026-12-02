@@ -18,7 +18,8 @@
 
   function FakeBackend() {
     return {
-      signIn: function (email, pw) {
+      signIn: function (email, pw, captcha) {
+        var dc = db(); dc.captchas = dc.captchas || []; dc.captchas.push(captcha || null); save(dc);
         var d = db(), u = d.users[String(email).toLowerCase()];
         if (!u || u.pw !== pw) return Promise.resolve(null);
         rawSet.call(localStorage, "__fakeUser", JSON.stringify({ id: u.id, email: u.email }));
@@ -26,8 +27,8 @@
       },
       signOut: function () { localStorage.removeItem("__fakeUser"); return Promise.resolve(); },
       user: function () { return Promise.resolve(me()); },
-      sendReset: function (email, redirectTo) {
-        var d = db(); d.resets = d.resets || []; d.resets.push({ email: email, redirectTo: redirectTo }); save(d); return Promise.resolve(true);
+      sendReset: function (email, redirectTo, captcha) {
+        var d = db(); d.resets = d.resets || []; d.resets.push({ email: email, redirectTo: redirectTo, captcha: captcha || null }); save(d); return Promise.resolve(true);
       },
       updatePassword: function (pw) {
         var u = me(); if (!u) return Promise.resolve(false);

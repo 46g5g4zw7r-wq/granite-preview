@@ -104,12 +104,19 @@
     });
     function ok(r) { if (r.error) throw r.error; return r.data; }
     return {
-      signIn: function (email, pw) { return sb.auth.signInWithPassword({ email: email, password: pw }).then(function (r) { return r.error ? null : r.data.user; }); },
+      // captcha — одноразовый токен Turnstile (нужен, когда в Supabase включена защита от ботов)
+      signIn: function (email, pw, captcha) {
+        var o = { email: email, password: pw }; if (captcha) o.options = { captchaToken: captcha };
+        return sb.auth.signInWithPassword(o).then(function (r) { return r.error ? null : r.data.user; });
+      },
       signOut: function () { return sb.auth.signOut({ scope: "local" }).catch(function () {}); },
       user: function () { return sb.auth.getSession().then(function (r) { return r.data && r.data.session ? r.data.session.user : null; }); },
       updatePassword: function (pw) { return sb.auth.updateUser({ password: pw }).then(function (r) { return !r.error; }); },
       // Письмо со ссылкой для нового пароля (идёт через SMTP, подключённый в Supabase)
-      sendReset: function (email, redirectTo) { return sb.auth.resetPasswordForEmail(email, { redirectTo: redirectTo }).then(function (r) { return !r.error; }); },
+      sendReset: function (email, redirectTo, captcha) {
+        var o = { redirectTo: redirectTo }; if (captcha) o.captchaToken = captcha;
+        return sb.auth.resetPasswordForEmail(email, o).then(function (r) { return !r.error; });
+      },
       rpc: function (name, args) { return sb.rpc(name, args || {}).then(ok); },
       myProfile: function (id) { return sb.from("profiles").select("*").eq("id", id).maybeSingle().then(ok); },
       profiles: function () { return sb.from("profiles").select("*").then(ok); },

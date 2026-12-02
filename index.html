@@ -2,7 +2,7 @@
 <html lang="ru" translate="no">
 <head>
 <meta name="google" content="notranslate">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://diydirqvwvpmwatemgoe.supabase.co; media-src 'self' blob:; connect-src 'self' https://diydirqvwvpmwatemgoe.supabase.co wss://diydirqvwvpmwatemgoe.supabase.co; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://diydirqvwvpmwatemgoe.supabase.co; media-src 'self' blob:; connect-src 'self' https://diydirqvwvpmwatemgoe.supabase.co wss://diydirqvwvpmwatemgoe.supabase.co; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display="none";try{window.top.location=window.self.location.href;}catch(e){}}</script>
 <script>if(location.protocol==="http:"&&location.hostname!=="localhost"&&location.hostname!=="127.0.0.1"){location.replace("https://"+location.host+location.pathname+location.search+location.hash);}</script>
 
@@ -168,6 +168,8 @@ body.login-open .center{z-index:60}
 .login input.fld:focus{border-color:var(--gold-light);box-shadow:0 0 0 3px rgba(179,141,79,.25)}
 .login label{margin-bottom:12px}
 .forgot{margin:-2px 0 0;text-align:right}
+.captcha:empty{display:none}
+.captcha{margin:6px 0 0;display:flex;justify-content:center}
 .login [hidden],.sections[hidden]{display:none!important}
 .sections{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;pointer-events:auto}
 .sections .enter{min-width:120px}
@@ -280,6 +282,7 @@ body.login-open .center{z-index:60}
         </div>
         <p class="note-mode" id="modeNote"></p>
         <p class="forgot"><button type="button" class="linkbtn" id="forgotBtn">Забыли пароль?</button></p>
+        <div id="captchaBox" class="captcha"></div>
         <p class="err" id="err" role="alert"></p>
         <div class="btns">
           <button type="button" class="lbtn" id="cancelBtn">Назад</button>
@@ -293,6 +296,7 @@ body.login-open .center{z-index:60}
 
 <script src="vendor/supabase.js"></script>
 <script src="cloud.js"></script>
+<script src="captcha.js"></script>
 <script src="auth.js"></script>
 <script>
 (function () {
@@ -607,7 +611,7 @@ body.login-open .center{z-index:60}
           short: "Пароль должен быть не короче 8 символов.", same: "Новый пароль должен отличаться от временного.", mismatch: "Пароли не совпадают.", wait: "Проверяю…",
           proto: "", net: "Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.", notOwner: "Первый вход администратора доступен только владельцу (его e-mail).",
           forgot: "Забыли пароль? Обратитесь к администратору — он выдаст временный пароль.",
-          needEmail: "Введите свой e-mail выше и нажмите «Забыли пароль?» ещё раз.", resetSent: "Письмо со ссылкой отправлено на {e}. Откройте его и задайте новый пароль. Нет письма — проверьте «Спам».", resetFail: "Не удалось отправить письмо. Проверьте интернет и попробуйте позже." },
+          captcha: "Проверка от ботов не прошла. Обновите страницу и попробуйте ещё раз.", needEmail: "Введите свой e-mail выше и нажмите «Забыли пароль?» ещё раз.", resetSent: "Письмо со ссылкой отправлено на {e}. Откройте его и задайте новый пароль. Нет письма — проверьте «Спам».", resetFail: "Не удалось отправить письмо. Проверьте интернет и попробуйте позже." },
     fr: { office: "Bureau", admin: "Admin", shop: "Atelier", pw2: "Répétez le mot de passe", newPw: "Nouveau mot de passe", newPw2: "Répétez le nouveau mot de passe",
           firstAdmin: "Première connexion de l’administrateur : choisissez un mot de passe (8 caractères minimum).",
           mustChange: "C’est un mot de passe temporaire de l’administrateur. Choisissez le vôtre (8 caractères minimum).",
@@ -615,7 +619,7 @@ body.login-open .center{z-index:60}
           short: "Le mot de passe doit contenir au moins 8 caractères.", same: "Le nouveau mot de passe doit être différent du temporaire.", mismatch: "Les mots de passe ne correspondent pas.", wait: "Vérification…",
           proto: "", net: "Pas de connexion au serveur. Vérifiez Internet et réessayez.", notOwner: "La première connexion administrateur est réservée au propriétaire (son e-mail).",
           forgot: "Mot de passe oublié ? Demandez à l’administrateur un mot de passe temporaire.",
-          needEmail: "Saisissez votre e-mail ci-dessus, puis touchez à nouveau « Mot de passe oublié ? ».", resetSent: "Un e-mail avec un lien a été envoyé à {e}. Ouvrez-le pour choisir un nouveau mot de passe. Pas d’e-mail ? Vérifiez les indésirables.", resetFail: "Impossible d’envoyer l’e-mail. Vérifiez Internet et réessayez plus tard." },
+          captcha: "La vérification anti-robot a échoué. Rechargez la page et réessayez.", needEmail: "Saisissez votre e-mail ci-dessus, puis touchez à nouveau « Mot de passe oublié ? ».", resetSent: "Un e-mail avec un lien a été envoyé à {e}. Ouvrez-le pour choisir un nouveau mot de passe. Pas d’e-mail ? Vérifiez les indésirables.", resetFail: "Impossible d’envoyer l’e-mail. Vérifiez Internet et réessayez plus tard." },
     en: { office: "Office", admin: "Admin", shop: "Shop floor", pw2: "Repeat password", newPw: "New password", newPw2: "Repeat new password",
           firstAdmin: "First administrator sign-in: choose a password (at least 8 characters).",
           mustChange: "This is a temporary password from the administrator. Choose your own (at least 8 characters).",
@@ -623,7 +627,7 @@ body.login-open .center{z-index:60}
           short: "The password must be at least 8 characters.", same: "The new password must differ from the temporary one.", mismatch: "Passwords do not match.", wait: "Checking…",
           proto: "", net: "No connection to the server. Check the internet and try again.", notOwner: "The first administrator sign-in is for the owner only (their e-mail).",
           forgot: "Forgot your password? Ask the administrator for a temporary one.",
-          needEmail: "Type your e-mail above and press “Forgot password?” again.", resetSent: "An e-mail with a link was sent to {e}. Open it to set a new password. No e-mail? Check spam.", resetFail: "Could not send the e-mail. Check the internet and try again later." },
+          captcha: "The bot check failed. Reload the page and try again.", needEmail: "Type your e-mail above and press “Forgot password?” again.", resetSent: "An e-mail with a link was sent to {e}. Open it to set a new password. No e-mail? Check spam.", resetFail: "Could not send the e-mail. Check the internet and try again later." },
     es: { office: "Oficina", admin: "Admin", shop: "Taller", pw2: "Repita la contraseña", newPw: "Contraseña nueva", newPw2: "Repita la contraseña nueva",
           firstAdmin: "Primer acceso del administrador: elija una contraseña (mínimo 8 caracteres).",
           mustChange: "Es una contraseña temporal del administrador. Elija la suya (mínimo 8 caracteres).",
@@ -631,7 +635,7 @@ body.login-open .center{z-index:60}
           short: "La contraseña debe tener al menos 8 caracteres.", same: "La contraseña nueva debe ser distinta de la temporal.", mismatch: "Las contraseñas no coinciden.", wait: "Comprobando…",
           proto: "", net: "Sin conexión con el servidor. Compruebe Internet e inténtelo de nuevo.", notOwner: "El primer acceso de administrador es solo para el propietario (su e-mail).",
           forgot: "¿Olvidó la contraseña? Pida al administrador una temporal.",
-          needEmail: "Escriba su e-mail arriba y pulse de nuevo «¿Olvidó la contraseña?».", resetSent: "Se envió un correo con un enlace a {e}. Ábralo para elegir una contraseña nueva. ¿No llega? Revise el spam.", resetFail: "No se pudo enviar el correo. Compruebe Internet e inténtelo más tarde." }
+          captcha: "La comprobación anti-bots falló. Recargue la página e inténtelo de nuevo.", needEmail: "Escriba su e-mail arriba y pulse de nuevo «¿Olvidó la contraseña?».", resetSent: "Se envió un correo con un enlace a {e}. Ábralo para elegir una contraseña nueva. ¿No llega? Revise el spam.", resetFail: "No se pudo enviar el correo. Compruebe Internet e inténtelo más tarde." }
   };
   // Главная — всегда с чистого листа: вернулся сюда — вышел из раздела (общий компьютер в офисе)
   if (window.SlabAuth) window.SlabAuth.logout();
@@ -687,6 +691,7 @@ body.login-open .center{z-index:60}
     document.body.classList.add("login-open");
     // Курсор в «Логин», только если ничего ещё не вводят (менеджер паролей заполняет сразу)
     setTimeout(function () { if (!loginBox.contains(document.activeElement)) $("email").focus(); }, 60);
+    if (window.SlabCaptcha) window.SlabCaptcha.mount($("captchaBox")).catch(function () {});
   }
   function closeLogin() {
     loginBox.classList.remove("open");
@@ -718,7 +723,7 @@ body.login-open .center{z-index:60}
     var btn = $("forgotBtn"); btn.disabled = true; errEl.textContent = S().wait;
     window.SlabAuth.requestReset(e).then(function (r) {
       btn.disabled = false;
-      errEl.textContent = r.ok ? S().resetSent.replace("{e}", e) : r.reason === "email" ? S().needEmail : S().resetFail;
+      errEl.textContent = r.ok ? S().resetSent.replace("{e}", e) : r.reason === "email" ? S().needEmail : r.reason === "captcha" ? S().captcha : S().resetFail;
     });
   });
 
@@ -764,7 +769,7 @@ body.login-open .center{z-index:60}
       if (r.ok) return go(r.section);
       if (r.mustChange) { cur.email = mail; cur.pw = pwInput.value; setMode("change"); setTimeout(function () { $("newPw").focus(); }, 30); return; }
       if (r.reason === "section") return fail(T.other.split("{s}").join(T[r.section]));
-      fail(r.reason === "net" ? T.net : T.wrongCred);
+      fail(r.reason === "net" ? T.net : r.reason === "captcha" ? S().captcha : T.wrongCred);
     });
   });
 
