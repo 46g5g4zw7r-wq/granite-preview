@@ -80,6 +80,12 @@ test("orphanPhotos: only unreferenced files older than the grace period", functi
   assert.deepStrictEqual(P.orphanPhotos(objects, items, now, 7 * day), ["items/orphan-old.jpg"]);
 });
 
+test("photoDir: company folder when the profile has a company, old folder otherwise", function () {
+  assert.strictEqual(P.photoDir({ company_id: "c-1" }), "c-1/items");
+  assert.strictEqual(P.photoDir({}), "items");
+  assert.strictEqual(P.photoDir(null), "items");
+});
+
 var failed = 0;
 tests.forEach(function (t) {
   try { t[1](); console.log("ok  " + t[0]); } catch (e) { failed++; console.log("FAIL " + t[0] + "\n     " + e.message); }

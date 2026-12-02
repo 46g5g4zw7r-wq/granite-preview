@@ -89,7 +89,11 @@
     }).map(function (o) { return o.name; });
   }
 
-  var pure = { stable: stable, hash: hash, diffItems: diffItems, newLogEntries: newLogEntries, orderLog: orderLog,
+  // Папка фото компании в хранилище (до компаний — общая папка items)
+  function photoDir(profile) { return profile && profile.company_id ? profile.company_id + "/items" : "items"; }
+  function withCompany(row) { if (profile && profile.company_id) row.company_id = profile.company_id; return row; }
+
+  var pure = { photoDir: photoDir, stable: stable, hash: hash, diffItems: diffItems, newLogEntries: newLogEntries, orderLog: orderLog,
     staffRows: staffRows, toServerItem: toServerItem, photoPath: photoPath, photosToRemove: photosToRemove, orphanPhotos: orphanPhotos };
   pure.migrateLocal = function (l, sr) { return migrateLocal(l, sr); };
 
@@ -112,14 +116,20 @@
       pullItems: function () { return sb.from("items").select("code,data,deleted").then(ok); },
       pullLogs: function (key) { return sb.from("logs").select("entry,time").eq("key", key).order("time", { ascending: false }).limit(limitFor(key)).then(ok); },
       pullKv: function () { return sb.from("kv").select("key,value").then(ok); },
-      upsertItems: function (rows) { return sb.from("items").upsert(rows, { onConflict: "code" }).then(ok); },
-      insertLogs: function (rows) { return sb.from("logs").upsert(rows, { onConflict: "key,hash", ignoreDuplicates: true }).then(ok); },
-      upsertKv: function (key, value) { return sb.from("kv").upsert({ key: key, value: value, updated_at: new Date().toISOString() }, { onConflict: "key" }).then(ok); },
-      listPhotos: function () {
+      // Ключи уникальности — внутри компании (company_id приходит в строке; нет — база подставит компанию пользователя)
+      upsertItems: function (rows) { return sb.from("items").upsert(rows, { onConflict: "company_id,code" }).then(ok); },
+      insertLogs: function (rows) { return sb.from("logs").upsert(rows, { onConflict: "company_id,key,hash", ignoreDuplicates: true }).then(ok); },
+      upsertKv: function (key, value, companyId) {
+        var row = { key: key, value: value, updated_at: new Date().toISOString() };
+        if (companyId) row.company_id = companyId;
+        return sb.from("kv").upsert(row, { onConflict: "company_id,key" }).then(ok);
+      },
+      listPhotos: function (dir) {
         var all = [];
+        dir = dir || "items";
         function page(off) {
-          return sb.storage.from("photos").list("items", { limit: 1000, offset: off }).then(ok).then(function (list) {
-            (list || []).forEach(function (f) { if (f && f.id) all.push({ name: "items/" + f.name, created_at: f.created_at }); });
+          return sb.storage.from("photos").list(dir, { limit: 1000, offset: off }).then(ok).then(function (list) {
+            (list || []).forEach(function (f) { if (f && f.id) all.push({ name: dir + "/" + f.name, created_at: f.created_at }); });
             return list && list.length === 1000 ? page(off + 1000) : all;
           });
         }
@@ -200,7 +210,7 @@
       return p.then(function () {
         if (typeof x.img !== "string" || x.img.indexOf("data:") !== 0) return;
         var blob = dataUrlToBlob(x.img); if (!blob) return;
-        var path = "items/" + String(x.code).replace(/[^A-Za-z0-9_-]/g, "_") + "-" + Date.now() + ".jpg";
+        var path = photoDir(profile) + "/" + String(x.code).replace(/[^A-Za-z0-9_-]/g, "_") + "-" + Date.now() + ".jpg";
         var local = x.img;
         return b.uploadPhoto(path, blob).then(function () { urlToPath[local] = path; });
       });
@@ -215,9 +225,9 @@
       var d = diffItems(prev, nextS);
       if (!d.upserts.length && !d.deletes.length) return Promise.resolve();
       return uploadPhotos(d.upserts).then(function () {
-        var rows = d.upserts.map(function (x) { return { code: x.code, data: toServerItem(x, urlToPath), deleted: false }; });
+        var rows = d.upserts.map(function (x) { return withCompany({ code: x.code, data: toServerItem(x, urlToPath), deleted: false }); });
         var prevBy = byCode(prev);
-        d.deletes.forEach(function (c) { rows.push({ code: c, data: prevBy[c], deleted: true }); });
+        d.deletes.forEach(function (c) { rows.push(withCompany({ code: c, data: prevBy[c], deleted: true })); });
         rows.forEach(function (r) { r.updated_at = new Date().toISOString(); });
         return b.upsertItems(rows).then(function () {
           var saved = next.map(function (x) { return toServerItem(x, urlToPath); });
@@ -231,12 +241,12 @@
     if (LOG_KEYS.indexOf(k) >= 0) {
       var nl = parse(cur, []), add = newLogEntries(s[k] || [], nl);
       if (!add.length) return Promise.resolve();
-      var rows2 = add.map(function (e) { return { key: k, hash: hash(e), entry: e, time: e.time || new Date().toISOString() }; });
+      var rows2 = add.map(function (e) { return withCompany({ key: k, hash: hash(e), entry: e, time: e.time || new Date().toISOString() }); });
       return b.insertLogs(rows2).then(function () { s[k] = nl; });
     }
     if (DOC_KEYS.indexOf(k) >= 0) {
       if (cur === (s[k] === undefined ? null : s[k])) return Promise.resolve();
-      return b.upsertKv(k, cur).then(function () { s[k] = cur; }, function () { /* нет прав — ключ останется локальным */ s[k] = cur; });
+      return b.upsertKv(k, cur, profile && profile.company_id).then(function () { s[k] = cur; }, function () { /* нет прав — ключ останется локальным */ s[k] = cur; });
     }
     return Promise.resolve();
   }
@@ -364,7 +374,7 @@
     if (!b || !b.listPhotos || !profile || profile.section !== "admin") return Promise.resolve();
     var last = parseInt(lsGet(CLEAN_KEY) || "0", 10) || 0, now = Date.now();
     if (now - last < 30 * DAY) return Promise.resolve();
-    return Promise.all([b.listPhotos(), b.pullItems()]).then(function (r) {
+    return Promise.all([b.listPhotos(photoDir(profile)), b.pullItems()]).then(function (r) {
       var items = r[1].filter(function (x) { return !x.deleted; }).map(function (x) { return x.data; });
       var gone = orphanPhotos(r[0], items, now, 7 * DAY), chunks = [];
       for (var i = 0; i < gone.length; i += 100) chunks.push(gone.slice(i, i + 100));

@@ -70,7 +70,7 @@
       },
       upsertItems: function (rows) {
         if (!section()) return denied();
-        var d = db(); rows.forEach(function (r) { d.items[r.code] = { code: r.code, data: r.data, deleted: !!r.deleted }; }); save(d); changed();
+        var d = db(); rows.forEach(function (r) { d.items[r.code] = { code: r.code, data: r.data, deleted: !!r.deleted, company_id: r.company_id }; }); save(d); changed();
         return Promise.resolve(null);
       },
       insertLogs: function (rows) {
@@ -79,11 +79,11 @@
         rows.forEach(function (r) { if (!d.logs.some(function (l) { return l.key === r.key && l.hash === r.hash; })) d.logs.push(r); });
         save(d); changed(); return Promise.resolve(null);
       },
-      upsertKv: function (key, value) {
+      upsertKv: function (key, value, companyId) {
         var s = section();
         if (!s) return denied();
         if (s !== "admin" && ["granite.edits", "granite.trialExt"].indexOf(key) < 0) return denied();
-        var d = db(); d.kv[key] = value; save(d); changed(); return Promise.resolve(null);
+        var d = db(); d.kv[key] = value; d.kvCompany = d.kvCompany || {}; d.kvCompany[key] = companyId; save(d); changed(); return Promise.resolve(null);
       },
       uploadPhoto: function (path, blob) {
         if (!section()) return denied();

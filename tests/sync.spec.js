@@ -592,6 +592,38 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
     });
   });
 
+  await step("companies: every write carries the user's company_id and photos go to the company folder", async function () {
+    function fakeDB() { return p.evaluate(function () { return JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); }); }
+    await p.evaluate(function () {
+      var raw = Storage.prototype.getItem, set = Storage.prototype.setItem, d = JSON.parse(raw.call(localStorage, "__fakeDB"));
+      d.profiles["u-admin"].company_id = "co-1"; set.call(localStorage, "__fakeDB", JSON.stringify(d));
+      set.call(localStorage, "__fakeUser", JSON.stringify({ id: "u-admin", email: "andrey_sazonov@icloud.com" }));
+      var v = JSON.stringify({ section: "admin", admin: true, email: "andrey_sazonov@icloud.com", name: "" });
+      sessionStorage.setItem("granite.session", v); localStorage.setItem("granite.session", v);
+    });
+    await openApp("admin");
+    var px = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
+    await p.evaluate(function (img) {
+      var a = JSON.parse(localStorage.getItem("granite.items") || "[]");
+      a.push({ code: "S-CO1", name: "Company piece", cell: "C1", st: "ok", img: img, addedAt: new Date().toISOString() });
+      localStorage.setItem("granite.items", JSON.stringify(a));
+      var l = JSON.parse(localStorage.getItem("granite.pieceLog") || "[]");
+      l.unshift({ time: new Date().toISOString(), code: "S-CO1", name: "Company piece", action: "add" });
+      localStorage.setItem("granite.pieceLog", JSON.stringify(l));
+      localStorage.setItem("granite.company", "Test Co");
+    }, px);
+    await p.waitForFunction(function () {
+      var d = JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB"));
+      return d.items["S-CO1"] && (d.kvCompany || {})["granite.company"] && d.logs.some(function (l) { return l.entry && l.entry.code === "S-CO1"; });
+    }, null, { timeout: 8000 });
+    var d = await fakeDB();
+    assert.strictEqual(d.items["S-CO1"].company_id, "co-1", "item without company");
+    assert.strictEqual(d.logs.filter(function (l) { return l.entry && l.entry.code === "S-CO1"; })[0].company_id, "co-1", "log without company");
+    assert.strictEqual(d.kvCompany["granite.company"], "co-1", "setting without company");
+    var photo = Object.keys(d.photos).filter(function (k) { return /S-CO1/.test(k); })[0];
+    assert.ok(photo && photo.indexOf("co-1/items/") === 0, "photo not in company folder: " + photo);
+  });
+
   await step("no page errors", async function () { assert.deepStrictEqual(errs, []); });
   await b.close(); srv.kill();
   results.forEach(function (r) { console.log(r); });
