@@ -99,10 +99,11 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
   });
 
   if (!ONLY_HOME) {
-    await step("shop floor shows the 4 big actions and hides office tabs", async function () {
+    await step("shop floor: worker without the admin's tick sees measure + check-in only, hides office tabs", async function () {
       await home("ru"); await signIn("#goShop", "ivan@x.ca", "mypass999");
       await p.waitForURL(/app\.html\?s=shop/, { timeout: 15000 }); await p.waitForTimeout(400);
-      for (var id of ["#shopScan", "#shopAdd", "#shopMeasure", "#shopWork"]) assert.ok(await p.isVisible(id), id + " hidden");
+      for (var id of ["#shopMeasure", "#shopWork"]) assert.ok(await p.isVisible(id), id + " hidden");
+      for (var id2 of ["#shopScan", "#shopAdd"]) assert.ok(!(await p.isVisible(id2)), id2 + " visible without permission");
       assert.ok(!(await p.isVisible("text=Каталог")), "catalog tab visible on shop floor");
       assert.ok(/Иван/.test(await p.textContent("#who")), "name not shown");
     });

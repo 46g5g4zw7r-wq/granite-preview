@@ -459,6 +459,58 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
     assert.ok(/резерв/i.test(labels[1]), labels.join(","));
   });
 
+  await step("shop worker: own counters and job list instead of stock; Add piece only when the admin ticks it", async function () {
+    var POL = "pol@staff.slabwise.ca";
+    async function asPol() {
+      await p.evaluate(function (em) {
+        var raw = Storage.prototype.getItem, set = Storage.prototype.setItem;
+        var d = JSON.parse(raw.call(localStorage, "__fakeDB"));
+        d.users[em] = { id: "u-pol", email: em, pw: "pass12345" };
+        d.profiles["u-pol"] = { id: "u-pol", email: em, name: "Полина", position: "Полировщик", shift: "", section: "shop", must_change: false };
+        set.call(localStorage, "__fakeDB", JSON.stringify(d));
+        set.call(localStorage, "__fakeUser", JSON.stringify({ id: "u-pol", email: em }));
+        sessionStorage.setItem("granite.session", JSON.stringify({ section: "shop", admin: false, email: em, name: "Полина", position: "Полировщик" }));
+        localStorage.setItem("granite.session", sessionStorage.getItem("granite.session"));
+      }, POL);
+    }
+    await asPol();
+    await p.evaluate(function (em) {
+      var l = JSON.parse(localStorage.getItem("granite.log") || "[]"), now = Date.now();
+      function e(min, job, ev) { l.push({ time: new Date(now - min * 60000).toISOString(), name: "Полина", email: em, job: job, stage: "Полировщик", ev: ev }); }
+      e(30, "W-1", "start");
+      e(120, "W-2", "start"); e(60, "W-2", "finish");
+      e(3 * 1440 + 90, "W-3", "start"); e(3 * 1440, "W-3", "finish");
+      localStorage.setItem("granite.log", JSON.stringify(l));
+    }, POL);
+    await openApp("shop");
+    assert.ok(await p.isHidden("#shopAdd"), "Add piece visible to a worker without permission");
+    assert.ok(await p.isHidden("#shopScan"), "Scan visible to a worker without permission");
+    assert.ok(await p.isVisible("#shopMeasure") && await p.isVisible("#shopWork"), "measure / check-in missing");
+    var nums = await p.$$eval("#kpis .kpi b", function (b) { return b.map(function (x) { return +x.textContent; }); });
+    var lbls = (await p.$$eval("#kpis .kpi span", function (b) { return b.map(function (x) { return x.textContent; }); })).join("|");
+    assert.deepStrictEqual(nums, [1, 1, 2], lbls);
+    assert.ok(/в работе/i.test(lbls) && /сегодня/i.test(lbls) && /всего/i.test(lbls), lbls);
+    var mine = await p.textContent("#myJobs");
+    assert.ok(/W-1/.test(mine) && /W-2/.test(mine) && /W-3/.test(mine), "my jobs list: " + mine);
+    // админ ставит галочку
+    await p.evaluate(function () {
+      Storage.prototype.setItem.call(localStorage, "__fakeUser", JSON.stringify({ id: "u-admin", email: "andrey_sazonov@icloud.com" }));
+      var v = JSON.stringify({ section: "admin", admin: true, email: "andrey_sazonov@icloud.com", name: "" });
+      sessionStorage.setItem("granite.session", v); localStorage.setItem("granite.session", v);
+    });
+    await openApp("admin");
+    await p.evaluate(function () { return window.SlabAuth.refreshStaff(); });
+    await openApp("admin");
+    var box = '#view input[data-perm="' + POL + '"]';
+    await p.waitForSelector(box, { timeout: 5000 });
+    assert.strictEqual(await p.isChecked(box), false);
+    await p.check(box);
+    await p.waitForFunction(function (em) { var d = JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); var v = d.kv["granite.perms"]; return v && JSON.parse(v)[em] && JSON.parse(v)[em].add === true; }, POL, { timeout: 5000 });
+    await asPol();
+    await openApp("shop");
+    assert.ok(await p.isVisible("#shopAdd") && await p.isVisible("#shopScan"), "permission not applied");
+  });
+
   await step("no page errors", async function () { assert.deepStrictEqual(errs, []); });
   await b.close(); srv.kill();
   results.forEach(function (r) { console.log(r); });

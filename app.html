@@ -116,6 +116,15 @@ html.sec-shop .sale{display:none!important}
 .measure[hidden]{display:none}
 #role,#roleHint{display:none!important}
 .supportlink{display:inline-block;margin-top:14px;text-decoration:none}
+.myjobs{background:var(--card,#fff);border:1px solid var(--line,#e2d9c8);border-radius:14px;padding:12px 16px;margin:0 0 14px}
+.myjobs h3{margin:0 0 8px;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft,#7a6f5f)}
+.myjobs ul{list-style:none;margin:0;padding:0}
+.myjobs li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line,#eee6d6);font-size:.95rem}
+.myjobs li:first-child{border-top:0}
+.myjobs li.on span:first-child{font-weight:700}
+.shopbtn[hidden]{display:none!important}
+.permbox{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;white-space:nowrap;cursor:pointer}
+.permbox input{width:18px;height:18px}
 .siteqr{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:14px 0;padding:14px;border:1px solid var(--line,#e2d9c8);border-radius:12px;background:var(--card,#fff)}
 .siteqr .qrimg{background:#fff;padding:8px;border-radius:8px;line-height:0}
 .siteqr .qrimg img,.siteqr .qrimg canvas{width:160px;height:160px}
@@ -554,7 +563,8 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     var inToday = ITEMS.filter(function (x) { return x.addedAt && new Date(x.addedAt).toDateString() === todayStr; }).length;
     var kpis = document.getElementById("kpis");
     kpis.innerHTML = "";
-    [[inStock.length, T.kpi[0], ""], [low, T.kpi[1], "warn"], [inToday, T.kpi[2], ""]].forEach(function (k) {
+    if (shopWorker()) renderWorkerHome();
+    else [[inStock.length, T.kpi[0], ""], [low, T.kpi[1], "warn"], [inToday, T.kpi[2], ""]].forEach(function (k) {
       var d = document.createElement("div");
       d.className = "kpi " + k[2];
       d.innerHTML = "<b>" + k[0] + "</b><span></span>";
@@ -2062,10 +2072,10 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
   // Один общий QR: сотрудник наводит камеру телефона и попадает на страницу входа
   var SITE_URL = "https://slabtrail.com/";
   var SITE_QR_T = {
-    ru: { title: "QR-код для входа", text: "Покажите сотруднику: он наводит камеру телефона на код и попадает на сайт. Дальше выбирает свой раздел и входит по логину и паролю.", print: "Распечатать", support: "Поддержка SlabTrail" },
-    fr: { title: "Code QR pour se connecter", text: "Montrez-le à l’employé : il vise le code avec l’appareil photo du téléphone et arrive sur le site. Ensuite il choisit sa section et se connecte avec son identifiant et son mot de passe.", print: "Imprimer", support: "Assistance SlabTrail" },
-    en: { title: "Sign-in QR code", text: "Show it to an employee: they point the phone camera at the code and land on the site. Then they pick their section and sign in with their login and password.", print: "Print", support: "SlabTrail support" },
-    es: { title: "Código QR para entrar", text: "Muéstrelo al empleado: apunta la cámara del teléfono al código y llega al sitio. Luego elige su sección y entra con su usuario y contraseña.", print: "Imprimir", support: "Soporte de SlabTrail" }
+    ru: { title: "QR-код для входа", text: "Покажите сотруднику: он наводит камеру телефона на код и попадает на сайт. Дальше выбирает свой раздел и входит по логину и паролю.", print: "Распечатать", support: "Поддержка SlabTrail", perm: "Добавляет куски" },
+    fr: { title: "Code QR pour se connecter", text: "Montrez-le à l’employé : il vise le code avec l’appareil photo du téléphone et arrive sur le site. Ensuite il choisit sa section et se connecte avec son identifiant et son mot de passe.", print: "Imprimer", support: "Assistance SlabTrail", perm: "Ajoute des pièces" },
+    en: { title: "Sign-in QR code", text: "Show it to an employee: they point the phone camera at the code and land on the site. Then they pick their section and sign in with their login and password.", print: "Print", support: "SlabTrail support", perm: "Can add pieces" },
+    es: { title: "Código QR para entrar", text: "Muéstrelo al empleado: apunta la cámara del teléfono al código y llega al sitio. Luego elige su sección y entra con su usuario y contraseña.", print: "Imprimir", support: "Soporte de SlabTrail", perm: "Añade piezas" }
   };
   function siteQrBlock() {
     var q = SITE_QR_T[lang] || SITE_QR_T.ru;
@@ -2121,7 +2131,16 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
       var rs = document.createElement("button"); rs.type = "button"; rs.className = "btn sm"; rs.textContent = t.reset;
       rs.setAttribute("data-reset", p.email);
       rs.addEventListener("click", function () { resetFor = { email: p.email, name: p.name || A.displayLogin(p.email) }; renderView(4); });
-      var acts = document.createElement("div"); acts.className = "actions"; acts.appendChild(rs); acts.appendChild(del);
+      var acts = document.createElement("div"); acts.className = "actions";
+      if (p.section === "shop") {
+        var pl = document.createElement("label"); pl.className = "permbox";
+        var cb = document.createElement("input"); cb.type = "checkbox"; cb.setAttribute("data-perm", p.email);
+        var pv = perms()[p.email]; cb.checked = !!(pv && pv.add);
+        cb.addEventListener("change", function () { setPerm(p.email, cb.checked); });
+        var ps = document.createElement("span"); ps.textContent = (SITE_QR_T[lang] || SITE_QR_T.ru).perm;
+        pl.appendChild(cb); pl.appendChild(ps); acts.appendChild(pl);
+      }
+      acts.appendChild(rs); acts.appendChild(del);
       r.appendChild(acts); tbl.appendChild(r);
     });
     box.appendChild(tbl);
@@ -2222,6 +2241,58 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
   document.getElementById("payBtn").addEventListener("click", function () { payNoteOn = true; document.getElementById("payNote").textContent = ST().payNote; });
   document.getElementById("payClose").addEventListener("click", function () { document.getElementById("payScreen").hidden = true; });
 
+  /* ---------- Цех: свои счётчики и список работ; «Добавить кусок» — только с галочкой от админа ---------- */
+  var PERMS_KEY = "granite.perms";
+  function perms() { try { var v = JSON.parse(localStorage.getItem(PERMS_KEY) || "{}"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } }
+  function setPerm(email, add) {
+    var v = perms(); v[email] = Object.assign({}, v[email] || {}, { add: !!add });
+    try { localStorage.setItem(PERMS_KEY, JSON.stringify(v)); } catch (e) {}
+  }
+  function meSes() { return (window.SlabAuth && window.SlabAuth.session()) || {}; }
+  function shopWorker() { var s = meSes(); return SECTION === "shop" && !s.admin; }
+  function canAddPieces() { if (!shopWorker()) return true; var v = perms()[meSes().email]; return !!(v && v.add); }
+  var WK_T = {
+    ru: { live: "Сейчас в работе", today: "Закончено сегодня", total: "Всего закончено", list: "Мои работы", none: "Пока нет отметок. Нажмите «✅ Отметка работы».", going: "идёт" },
+    fr: { live: "En cours", today: "Terminés aujourd’hui", total: "Terminés au total", list: "Mes travaux", none: "Aucun pointage. Touchez « ✅ Pointage du travail ».", going: "depuis" },
+    en: { live: "In progress", today: "Finished today", total: "Finished in total", list: "My jobs", none: "No check-ins yet. Tap “✅ Work check-in”.", going: "for" },
+    es: { live: "En curso", today: "Terminados hoy", total: "Terminados en total", list: "Mis trabajos", none: "Todavía no hay registros. Pulse «✅ Registro de trabajo».", going: "desde hace" }
+  };
+  function renderWorkerHome() {
+    var W = WK_T[lang] || WK_T.ru, S = window.SlabStages, me = meSes();
+    var log = []; try { log = JSON.parse(localStorage.getItem("granite.log") || "[]"); } catch (e) {}
+    var mine = S.spans(log).filter(function (x) { return x.email ? x.email === me.email : x.who === (me.name || me.email); });
+    var live = mine.filter(function (x) { return !x.end; }), done = mine.filter(function (x) { return x.end; });
+    var today = new Date().toDateString();
+    var doneToday = done.filter(function (x) { return new Date(x.end).toDateString() === today; });
+    var kpis = document.getElementById("kpis"); kpis.innerHTML = "";
+    [[live.length, W.live, "warn"], [doneToday.length, W.today, ""], [done.length, W.total, ""]].forEach(function (k) {
+      var d = document.createElement("div"); d.className = "kpi " + k[2];
+      var b = document.createElement("b"); b.textContent = k[0]; var sp = document.createElement("span"); sp.textContent = k[1];
+      d.appendChild(b); d.appendChild(sp); kpis.appendChild(d);
+    });
+    var box = document.getElementById("myJobs");
+    if (!box) { box = document.createElement("section"); box.id = "myJobs"; box.className = "myjobs"; document.getElementById("shopBar").insertAdjacentElement("afterend", box); }
+    box.innerHTML = "";
+    var h = document.createElement("h3"); h.textContent = W.list; box.appendChild(h);
+    var locale = lang === "ru" ? "ru-RU" : lang === "fr" ? "fr-CA" : lang === "es" ? "es-ES" : "en-CA";
+    var rows = live.slice().reverse().concat(done.slice().reverse().slice(0, 30));
+    if (!rows.length) { var e = document.createElement("p"); e.className = "mnote"; e.textContent = W.none; box.appendChild(e); }
+    var ul = document.createElement("ul"); box.appendChild(ul);
+    rows.forEach(function (x) {
+      var li = document.createElement("li"); if (!x.end) li.className = "on";
+      var a = document.createElement("span"); a.textContent = "№ " + x.job + " · " + S.name(x.stage, lang);
+      var b = document.createElement("span");
+      b.textContent = x.end ? new Date(x.end).toLocaleString(locale, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) + " · " + S.dur(x.ms, lang)
+                            : W.going + " " + S.dur(x.ms, lang);
+      li.appendChild(a); li.appendChild(b); ul.appendChild(li);
+    });
+  }
+  function applyShopRights() {
+    var ok = canAddPieces();
+    document.getElementById("shopAdd").hidden = !ok;
+    document.getElementById("shopScan").hidden = !ok;
+  }
+
   function sectionLabels() {
     var t = ST(), ses = window.SlabAuth.session() || {};
     document.getElementById("who").textContent = (ses.name ? ses.name + " · " : "") + t[SECTION];
@@ -2236,6 +2307,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     document.getElementById("shopAdd").textContent = t.add;
     document.getElementById("shopMeasure").textContent = t.measure;
     document.getElementById("shopWork").textContent = t.work;
+    applyShopRights();
     renderTrial();
   }
   document.getElementById("shopScan").addEventListener("click", function () { startLiveScan(); });
@@ -2262,6 +2334,8 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     renderGrid();
     if (currentTab > 0) renderView(currentTab);
     renderCompanyBox();
+    if (shopWorker()) renderWorkerHome();
+    applyShopRights();
     renderTrial();
   });
   if (window.SlabCloud) window.SlabCloud.start().catch(function () {});
