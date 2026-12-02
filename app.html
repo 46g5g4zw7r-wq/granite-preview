@@ -10,6 +10,7 @@
 <script src="auth.js"></script>
 <script src="stages.js"></script>
 <script src="help.js"></script>
+<script src="makers.js"></script>
 <script>
 // Раздел из адреса: app.html?s=office|shop|admin. Без входа в этот раздел — на главную.
 (function () {
@@ -1025,12 +1026,12 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     }
     return viaDetector().then(function (c1) { return c1 || viaZxing(); }).then(function (c2) { return c2 || viaJsQr(); });
   }
-  // QR с наклейки: "номер|название|размер|ячейка" (размер "126x36"). Если разделителей нет — null
+  // QR с наклейки: "номер|название|размер|ячейка|работа|производитель" (размер "126x36"). Если разделителей нет — null
   function parsePayload(text) {
     var parts = String(text).split("|");
     if (parts.length < 2) return null;
     var size = parseLabel(parts[2] || "");
-    return { code: parts[0].trim(), name: (parts[1] || "").trim(), w: size.w, h: size.h, cell: (parts[3] || "").trim(), job: (parts[4] || "").trim() };
+    return { code: parts[0].trim(), name: (parts[1] || "").trim(), w: size.w, h: size.h, cell: (parts[3] || "").trim(), job: (parts[4] || "").trim(), maker: (parts[5] || "").trim() };
   }
   // Текст со штрих-кода: название и размеры "W x H" (дюймы; если больше 200 — считаем миллиметрами)
   function parseLabel(v) {
@@ -1068,6 +1069,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
         if (pr.w && pr.h) { iW.value = pr.w; iH.value = pr.h; }
         iCell.value = pl ? pl.cell : "";
         iJob.value = pl ? pl.job : "";
+        iMaker.value = pl ? pl.maker : "";
         autoMode = true;
         iErr.textContent = L.auto;
         return;
@@ -1766,11 +1768,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
   var itemForm = document.getElementById("itemForm");
   var iName = document.getElementById("iName"), iKind = document.getElementById("iKind");
   var iJob = document.getElementById("iJob"), iMaker = document.getElementById("iMaker");
-  // Производители камня, частые в Канаде и США; можно вписать любой другой
-  var MAKERS = ["Silestone", "Dekton", "Caesarstone", "Cambria", "HanStone", "MSI Q Premium", "Vicostone", "LG Viatera", "Samsung Radianz",
-    "Corian Quartz", "Wilsonart Quartz", "Compac", "Technistone", "Quartzforms", "Neolith", "Lapitec", "Cosentino Sensa", "Daltile ONE Quartz",
-    "Pental Quartz", "Q Quartz", "Натуральный камень"];
-  (function () { var dl = document.getElementById("makerList"); MAKERS.forEach(function (m) { var o = document.createElement("option"); o.value = m; dl.appendChild(o); }); })();
+  window.fillMakerList(document.getElementById("makerList"));
   var iCell = document.getElementById("iCell"), iW = document.getElementById("iW"), iH = document.getElementById("iH");
   var iForm = document.getElementById("iForm"), iPh = document.getElementById("iPh"), iErr = document.getElementById("iErr");
   var pendingImg = "";
