@@ -155,6 +155,10 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
   if (!ONLY_HOME) {
     await step("admin can open the Office and Shop floor sections from the header", async function () {
       await home("ru"); await signIn("#goAdmin", "andrey_sazonov@icloud.com", "adminpass1");
+      await p.waitForURL(/app\.html\?s=admin/, { timeout: 15000 });
+      await p.goto(B + "app.html?s=office"); await p.waitForTimeout(400);
+      assert.ok(!(await p.isVisible("#trialBar")), "trial bar shown in office");
+      await p.goto(B + "app.html?s=admin");
       await p.waitForURL(/app\.html\?s=admin/, { timeout: 15000 }); await p.waitForTimeout(300);
       await p.click("#secOffice"); await p.waitForURL(/app\.html\?s=office/, { timeout: 5000 }); await p.waitForTimeout(300);
       assert.ok(await p.isVisible("#labelsBtn"), "QR labels not reachable for admin");
@@ -173,8 +177,11 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
     await step("after the trial ends: pay screen opens and adding is locked everywhere", async function () {
       await p.evaluate(function () { localStorage.setItem("granite.trialStart", String(Date.now() - 31 * 86400000)); localStorage.removeItem("granite.trialExt"); });
       await p.goto(B + "app.html?s=office"); await p.waitForTimeout(400);
-      assert.ok(await p.isVisible("#payScreen"), "pay screen not shown in office");
+      assert.ok(!(await p.isVisible("#payScreen")) && !(await p.isVisible("#trialBar")), "pay screen / trial bar must be on the admin page only");
       assert.ok(!(await p.isVisible("#add")), "+ Add still available in office");
+      await p.goto(B + "app.html?s=admin"); await p.waitForTimeout(400);
+      assert.ok(await p.isVisible("#payScreen"), "pay screen not shown on the admin page");
+      assert.ok(await p.isVisible("#trialBar"), "trial bar not on the admin page");
       await p.goto(B + "app.html?s=shop"); await p.waitForTimeout(400);
       assert.ok(!(await p.isVisible("#shopAdd")) && !(await p.isVisible("#shopMeasure")), "shop can still add after trial");
       await p.evaluate(function () { localStorage.setItem("granite.trialStart", String(Date.now())); });

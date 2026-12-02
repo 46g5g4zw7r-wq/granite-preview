@@ -681,7 +681,8 @@ body.login-open .center{z-index:60}
     loginBox.classList.add("open");
     sectionsEl.hidden = true;
     document.body.classList.add("login-open");
-    setTimeout(function () { $("email").focus(); }, 60);
+    // Курсор в «Логин», только если ничего ещё не вводят (менеджер паролей заполняет сразу)
+    setTimeout(function () { if (!loginBox.contains(document.activeElement)) $("email").focus(); }, 60);
   }
   function closeLogin() {
     loginBox.classList.remove("open");

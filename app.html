@@ -2214,7 +2214,8 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     var bar = document.getElementById("trialBar");
     var t = ST(), d = trialDaysLeft(), ext = false;
     document.documentElement.classList.toggle("trial-over", d <= 0); // «только просмотр» во всех разделах
-    if (SECTION === "shop") { bar.hidden = true; return; }
+    // Строка пробного периода и окно оплаты — только у админа; блокировка «только просмотр» остаётся везде
+    if (SECTION !== "admin") { bar.hidden = true; return; }
     if (d <= 0 && !payShown) { payShown = true; document.getElementById("payScreen").hidden = false; }
     try { ext = localStorage.getItem(TRIAL_EXT) === "1"; } catch (e) {}
     bar.hidden = false;
