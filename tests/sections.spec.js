@@ -257,6 +257,17 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
     await p.waitForURL(/app\.html\?s=shop/, { timeout: 15000 });
   });
 
+  await step("admin staff page shows one QR code that opens the site", async function () {
+    await home("ru"); await signIn("#goAdmin", "andrey_sazonov@icloud.com", "adminpass1");
+    await p.waitForURL(/app\.html\?s=admin/, { timeout: 15000 }); await p.waitForSelector("#staffForm", { timeout: 5000 });
+    assert.strictEqual(await p.locator("#siteQr").count(), 1, "no site QR block");
+    assert.strictEqual(await p.getAttribute("#siteQr", "data-url"), "https://slabtrail.com/");
+    await p.waitForFunction(function () { var q = document.querySelector("#siteQr .qrimg"); return q && q.querySelector("img[src^='data:'], canvas"); }, null, { timeout: 5000 });
+    assert.strictEqual(await p.locator("#view .qrimg").count(), 1, "QR must be one, not per employee");
+    assert.ok(/slabtrail\.com/.test(await p.textContent("#siteQr")), "no address under QR");
+    await p.click("#logoutBtn"); await p.waitForURL(/index\.html/);
+  });
+
   await step("no page errors", async function () { assert.deepStrictEqual(errs, []); });
   await b.close(); srv.kill();
   results.forEach(function (r) { console.log(r); });
