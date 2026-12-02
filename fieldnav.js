@@ -18,7 +18,9 @@
     if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
     var el = e.target;
     if (!isField(el) || listBusy(el)) return;
-    var all = Array.prototype.filter.call(document.querySelectorAll("input, select"), function (x) { return isField(x) && visible(x); });
+    // Только поля текущей формы: из карточки куска стрелка не уходит в поиск склада под ней
+    var scope = el.closest("form, .iform, [role=dialog], .staffform, .card, section") || document;
+    var all = Array.prototype.filter.call(scope.querySelectorAll("input, select"), function (x) { return isField(x) && visible(x); });
     var i = all.indexOf(el); if (i < 0) return;
     var next = all[i + (e.key === "ArrowDown" ? 1 : -1)];
     e.preventDefault(); // и в поле-числе, и в списке стрелка не меняет значение

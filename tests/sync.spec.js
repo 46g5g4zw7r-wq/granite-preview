@@ -131,6 +131,30 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
     assert.ok((await p.textContent("#grid")).indexOf("YESORA") >= 0, "search by job number failed");
   });
 
+  await step("office forms: arrow Down/Up moves between fields (labels page and piece card)", async function () {
+    await p.goto(B + "labels.html"); await p.waitForSelector("#name");
+    async function at() { return p.evaluate(function () { return document.activeElement && document.activeElement.id; }); }
+    await p.focus("#name"); await p.keyboard.press("ArrowDown");
+    assert.strictEqual(await at(), "maker", "check 1: at=" + (await at()));
+    await p.keyboard.press("ArrowDown"); assert.strictEqual(await at(), "size", "empty maker must pass on");
+    await p.keyboard.press("ArrowUp"); assert.strictEqual(await at(), "maker", "check 2: at=" + (await at()));
+    await p.keyboard.type("Cae"); await p.keyboard.press("ArrowDown");
+    assert.strictEqual(await at(), "maker", "half-typed maker: arrows belong to suggestions");
+    await p.fill("#maker", "Caesarstone"); await p.keyboard.press("ArrowDown"); assert.strictEqual(await at(), "size", "chosen maker must pass on");
+    await p.focus("#job"); await p.keyboard.press("ArrowDown"); assert.strictEqual(await at(), "count", "check 3: at=" + (await at()));
+    await p.keyboard.press("ArrowDown"); assert.strictEqual(await at(), "mode", "check 4: at=" + (await at()));
+    assert.strictEqual(await p.inputValue("#count"), "1", "arrow changed the count instead of moving");
+    await p.keyboard.press("ArrowUp"); assert.strictEqual(await at(), "count", "check 5: at=" + (await at()));
+    await openApp("office");
+    await p.click("#add"); await p.waitForSelector("#itemForm:not([hidden])");
+    await p.focus("#iName"); await p.keyboard.press("ArrowUp"); assert.strictEqual(await at(), "iCode", "up from name");
+    await p.keyboard.press("ArrowUp"); assert.strictEqual(await at(), "iCode", "must not leave the card for the search box");
+    await p.focus("#iName"); await p.keyboard.press("ArrowDown"); assert.strictEqual(await at(), "iMaker", "check 6: at=" + (await at()));
+    await p.keyboard.press("ArrowDown"); assert.notStrictEqual(await at(), "iMaker");
+    await p.keyboard.press("ArrowUp"); assert.strictEqual(await at(), "iMaker", "check 7: at=" + (await at()));
+    await p.click("#iBack");
+  });
+
   await step("labels and marker pages have a Back button to the app section (hidden when printing)", async function () {
     await p.evaluate(function () { sessionStorage.setItem("granite.session", JSON.stringify({ section: "office", admin: false, email: "o@x.ca", name: "" })); localStorage.setItem("granite.lang", "en"); });
     for (var pg of ["labels.html", "print.html"]) {
@@ -268,7 +292,7 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
     await p.fill("#iCell", "K1"); await p.fill("#iW", "120"); await p.fill("#iH", "60");
     await p.click("#iOk");
     var piece = await p.evaluate(function () { return JSON.parse(localStorage.getItem("granite.items")).filter(function (x) { return x.name === "Calacatta Gold"; })[0]; });
-    assert.ok(piece && piece.maker === "Caesarstone" && piece.addedBy === "Оля" && piece.addedAt, JSON.stringify(piece) + " err=" + (await p.textContent("#iErr")) + " formVisible=" + (await p.isVisible("#itemForm")));
+    assert.ok(piece && piece.maker === "Caesarstone" && piece.addedBy === "Оля" && piece.addedAt, JSON.stringify(piece) + " err=" + (await p.textContent("#iErr")) + " formVisible=" + (await p.isVisible("#itemForm")) + " vals=" + JSON.stringify(await p.evaluate(function () { return ["iName","iMaker","iCell","iW","iH"].map(function (i) { return i + ":" + document.getElementById(i).value; }); })));
     await p.fill("#search", "caesarstone"); await p.waitForTimeout(200);
     assert.ok((await p.textContent("#grid")).indexOf("Calacatta Gold") >= 0, "search by maker failed");
     assert.ok(/Caesarstone/.test(await p.textContent("#grid .card .meta")), "maker not on card");

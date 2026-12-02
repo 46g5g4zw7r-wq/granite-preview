@@ -1872,7 +1872,8 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     document.getElementById("iCands").innerHTML = "";
     itemFormLabels();
     itemForm.hidden = false;
-    setTimeout(function () { iName.focus(); }, 40);
+    // Курсор в «Название», только если в карточке ещё ничего не начали вводить (сканер штрих-кода печатает сразу)
+    setTimeout(function () { if (!itemForm.contains(document.activeElement)) iName.focus(); }, 40);
   }
 
   // Фото сжимаем до 480 px, чтобы уложиться в память браузера
