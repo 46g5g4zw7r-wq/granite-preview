@@ -71,9 +71,26 @@
     return x;
   }
   function parse(s, d) { try { var v = JSON.parse(s); return v == null ? d : v; } catch (e) { return d; } }
+  // Файл фото в хранилище, на который ссылается кусок ("photo:items/…jpg")
+  function imgPath(x) { return x && typeof x.img === "string" && x.img.indexOf("photo:") === 0 ? x.img.slice(6) : null; }
+  function photoSet(items) { var m = {}; (items || []).forEach(function (x) { var p = imgPath(x); if (p) m[p] = 1; }); return m; }
+  // Фото, на которые больше никто не ссылается после сохранения: кусок удалён («В мусор») или фото заменили
+  function photosToRemove(prev, next) {
+    var keep = photoSet(next), out = [];
+    (prev || []).forEach(function (x) { var p = imgPath(x); if (p && !keep[p] && out.indexOf(p) < 0) out.push(p); });
+    return out;
+  }
+  // Ежемесячная чистка: файлы без куска, старше запаса (свежий файл мог ещё не дождаться своего куска)
+  function orphanPhotos(objects, items, now, graceMs) {
+    var keep = photoSet(items);
+    return (objects || []).filter(function (o) {
+      var t = Date.parse(o && o.created_at);
+      return o && o.name && !keep[o.name] && !isNaN(t) && now - t > graceMs;
+    }).map(function (o) { return o.name; });
+  }
 
   var pure = { stable: stable, hash: hash, diffItems: diffItems, newLogEntries: newLogEntries, orderLog: orderLog,
-    staffRows: staffRows, toServerItem: toServerItem, photoPath: photoPath };
+    staffRows: staffRows, toServerItem: toServerItem, photoPath: photoPath, photosToRemove: photosToRemove, orphanPhotos: orphanPhotos };
   pure.migrateLocal = function (l, sr) { return migrateLocal(l, sr); };
 
   /* ---------- Подключение к Supabase ---------- */
@@ -98,6 +115,17 @@
       upsertItems: function (rows) { return sb.from("items").upsert(rows, { onConflict: "code" }).then(ok); },
       insertLogs: function (rows) { return sb.from("logs").upsert(rows, { onConflict: "key,hash", ignoreDuplicates: true }).then(ok); },
       upsertKv: function (key, value) { return sb.from("kv").upsert({ key: key, value: value, updated_at: new Date().toISOString() }, { onConflict: "key" }).then(ok); },
+      listPhotos: function () {
+        var all = [];
+        function page(off) {
+          return sb.storage.from("photos").list("items", { limit: 1000, offset: off }).then(ok).then(function (list) {
+            (list || []).forEach(function (f) { if (f && f.id) all.push({ name: "items/" + f.name, created_at: f.created_at }); });
+            return list && list.length === 1000 ? page(off + 1000) : all;
+          });
+        }
+        return page(0);
+      },
+      removePhotos: function (paths) { return sb.storage.from("photos").remove(paths).then(ok); },
       uploadPhoto: function (path, blob) { return sb.storage.from("photos").upload(path, blob, { contentType: blob.type || "image/jpeg", upsert: false }).then(ok); },
       signUrls: function (paths) {
         if (!paths.length) return Promise.resolve({});
@@ -191,7 +219,13 @@
         var prevBy = byCode(prev);
         d.deletes.forEach(function (c) { rows.push({ code: c, data: prevBy[c], deleted: true }); });
         rows.forEach(function (r) { r.updated_at = new Date().toISOString(); });
-        return b.upsertItems(rows).then(function () { s[k] = next.map(function (x) { return toServerItem(x, urlToPath); }); });
+        return b.upsertItems(rows).then(function () {
+          var saved = next.map(function (x) { return toServerItem(x, urlToPath); });
+          var gone = photosToRemove(prev, saved);
+          s[k] = saved;
+          // фото удалённого куска больше не нужно; не вышло — уберёт ежемесячная чистка
+          if (gone.length && b.removePhotos) b.removePhotos(gone).catch(function () {});
+        });
       });
     }
     if (LOG_KEYS.indexOf(k) >= 0) {
@@ -323,6 +357,21 @@
     });
   }
 
+  // Раз в месяц у админа: удалить из хранилища фото, которые не нужны ни одному куску
+  var DAY = 86400000, CLEAN_KEY = "granite.photoCleanup";
+  function cleanupPhotos() {
+    var b = getB();
+    if (!b || !b.listPhotos || !profile || profile.section !== "admin") return Promise.resolve();
+    var last = parseInt(lsGet(CLEAN_KEY) || "0", 10) || 0, now = Date.now();
+    if (now - last < 30 * DAY) return Promise.resolve();
+    return Promise.all([b.listPhotos(), b.pullItems()]).then(function (r) {
+      var items = r[1].filter(function (x) { return !x.deleted; }).map(function (x) { return x.data; });
+      var gone = orphanPhotos(r[0], items, now, 7 * DAY), chunks = [];
+      for (var i = 0; i < gone.length; i += 100) chunks.push(gone.slice(i, i + 100));
+      return chunks.reduce(function (p, c) { return p.then(function () { return b.removePhotos(c); }); }, Promise.resolve());
+    }).then(function () { lsPut(CLEAN_KEY, String(now)); }, function () { /* попробуем при следующем входе */ });
+  }
+
   // Запуск на странице раздела: нет входа — на главную
   function start(opts) {
     opts = opts || {};
@@ -341,7 +390,7 @@
       var bump = first && maxLocalCode() > 0 ? b.rpc("bump_codes", { n: maxLocalCode() }).catch(function () {}) : Promise.resolve();
       return bump.then(function () { return first ? null : pushDirty(); }).then(function () { return pull(first); })
         .then(function () { return first ? pushDirty() : null; })
-        .then(function () { emit({ initial: true }); b.subscribe(schedulePull); queue(refillCodes); return p; });
+        .then(function () { emit({ initial: true }); b.subscribe(schedulePull); queue(refillCodes); queue(cleanupPhotos); return p; });
     }).catch(function (e) {
       if (opts.redirect !== false && /signed out|no profile/.test(e.message)) {
         try { root.sessionStorage.removeItem(SES_KEY); } catch (x) {}

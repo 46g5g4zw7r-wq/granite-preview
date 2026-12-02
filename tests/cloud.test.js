@@ -59,6 +59,27 @@ test("migrateLocal: same piece skipped, different piece with taken code gets a s
   assert.deepStrictEqual(out.map(function (x) { return x.code + ":" + x.name; }), ["S-003-3:B", "S-009:C"]);
 });
 
+test("photosToRemove: trashed piece and replaced photo give their files; kept or shared photos stay", function () {
+  var prev = [{ code: "S-1", img: "photo:items/a.jpg" }, { code: "S-2", img: "photo:items/b.jpg" }, { code: "S-3", img: "photo:items/c.jpg" },
+              { code: "S-4", img: "photo:items/d.jpg" }, { code: "S-5", img: "photo:items/e.jpg" }, { code: "S-6", img: "" }];
+  var next = [{ code: "S-2", img: "photo:items/b2.jpg" }, { code: "S-3", img: "photo:items/c.jpg" },
+              { code: "S-4", img: "photo:items/d.jpg", st: "sold" }, { code: "S-7", img: "photo:items/e.jpg" }];
+  assert.deepStrictEqual(P.photosToRemove(prev, next).sort(), ["items/a.jpg", "items/b.jpg"]);
+  assert.deepStrictEqual(P.photosToRemove(next, next), []);
+  assert.deepStrictEqual(P.photosToRemove([], next), []);
+});
+test("orphanPhotos: only unreferenced files older than the grace period", function () {
+  var now = Date.parse("2026-12-01T12:00:00Z"), day = 86400000;
+  var objects = [
+    { name: "items/used.jpg", created_at: new Date(now - 90 * day).toISOString() },
+    { name: "items/orphan-old.jpg", created_at: new Date(now - 30 * day).toISOString() },
+    { name: "items/orphan-new.jpg", created_at: new Date(now - 1 * day).toISOString() },
+    { name: "items/no-date.jpg" }
+  ];
+  var items = [{ code: "S-1", img: "photo:items/used.jpg" }, { code: "S-2", img: "data:image/jpeg;base64,xx" }];
+  assert.deepStrictEqual(P.orphanPhotos(objects, items, now, 7 * day), ["items/orphan-old.jpg"]);
+});
+
 var failed = 0;
 tests.forEach(function (t) {
   try { t[1](); console.log("ok  " + t[0]); } catch (e) { failed++; console.log("FAIL " + t[0] + "\n     " + e.message); }

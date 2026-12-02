@@ -87,7 +87,15 @@
       },
       uploadPhoto: function (path, blob) {
         if (!section()) return denied();
-        var d = db(); d.photos[path] = blob.size || 1; save(d); return Promise.resolve(null);
+        var d = db(); d.photos[path] = { size: blob.size || 1, created_at: new Date().toISOString() }; save(d); return Promise.resolve(null);
+      },
+      listPhotos: function () {
+        if (!section()) return denied();
+        var d = db(); return Promise.resolve(Object.keys(d.photos).map(function (k) { var v = d.photos[k]; return { name: k, created_at: v && v.created_at }; }));
+      },
+      removePhotos: function (paths) {
+        if (!section()) return denied();
+        var d = db(); d.photoRemovals = (d.photoRemovals || 0) + 1; paths.forEach(function (k) { delete d.photos[k]; }); save(d); return Promise.resolve(null);
       },
       signUrls: function (paths) {
         var m = {}; paths.forEach(function (p) {

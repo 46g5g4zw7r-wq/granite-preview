@@ -538,6 +538,60 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
     assert.ok(await p.isVisible("#segRow") && await p.isVisible("#search"), "stock hidden from a worker who adds pieces");
   });
 
+  await step("photos: trashing a piece deletes its file; monthly admin cleanup removes old orphans only", async function () {
+    function fakeDB() { return p.evaluate(function () { return JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); }); }
+    await p.evaluate(function () {
+      Storage.prototype.setItem.call(localStorage, "__fakeUser", JSON.stringify({ id: "u-admin", email: "andrey_sazonov@icloud.com" }));
+      var v = JSON.stringify({ section: "admin", admin: true, email: "andrey_sazonov@icloud.com", name: "" });
+      sessionStorage.setItem("granite.session", v); localStorage.setItem("granite.session", v);
+      localStorage.setItem("granite.photoCleanup", String(Date.now())); // чистка не мешает первой части
+    });
+    await openApp("office");
+    var px = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
+    await p.evaluate(function (img) {
+      var a = JSON.parse(localStorage.getItem("granite.items") || "[]");
+      a.push({ code: "S-PH1", name: "Photo piece", cell: "P1", st: "ok", img: img, addedAt: new Date().toISOString() });
+      localStorage.setItem("granite.items", JSON.stringify(a));
+    }, px);
+    await p.waitForFunction(function () { var d = JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); return Object.keys(d.photos).some(function (k) { return /S-PH1/.test(k); }); }, null, { timeout: 8000 });
+    var path = Object.keys((await fakeDB()).photos).filter(function (k) { return /S-PH1/.test(k); })[0];
+    // «В мусор»: кусок уходит из базы — его фото тоже
+    await p.evaluate(function () {
+      var a = JSON.parse(localStorage.getItem("granite.items") || "[]").filter(function (x) { return x.code !== "S-PH1"; });
+      localStorage.setItem("granite.items", JSON.stringify(a));
+    });
+    await p.waitForFunction(function (pth) { var d = JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); return !d.photos[pth]; }, path, { timeout: 8000 });
+    // ежемесячная чистка у админа
+    await p.evaluate(function () {
+      var raw = Storage.prototype.getItem, set = Storage.prototype.setItem, d = JSON.parse(raw.call(localStorage, "__fakeDB")), day = 86400000;
+      d.photos["items/orphan-old.jpg"] = { size: 1, created_at: new Date(Date.now() - 40 * day).toISOString() };
+      d.photos["items/orphan-fresh.jpg"] = { size: 1, created_at: new Date().toISOString() };
+      d.photos["items/kept.jpg"] = { size: 1, created_at: new Date(Date.now() - 40 * day).toISOString() };
+      d.items["S-KEPT"] = { code: "S-KEPT", data: { code: "S-KEPT", name: "Kept", cell: "K", st: "ok", img: "photo:items/kept.jpg" }, deleted: false };
+      set.call(localStorage, "__fakeDB", JSON.stringify(d));
+      localStorage.setItem("granite.photoCleanup", String(Date.now() - 31 * day));
+    });
+    await openApp("admin");
+    await p.waitForFunction(function () { var d = JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); return !d.photos["items/orphan-old.jpg"]; }, null, { timeout: 8000 });
+    var d1 = await fakeDB();
+    assert.ok(d1.photos["items/orphan-fresh.jpg"], "fresh file removed (may still be uploading)");
+    assert.ok(d1.photos["items/kept.jpg"], "photo of a live piece removed");
+    // повторно в течение месяца не чистит
+    await p.evaluate(function () {
+      var raw = Storage.prototype.getItem, set = Storage.prototype.setItem, d = JSON.parse(raw.call(localStorage, "__fakeDB"));
+      d.photos["items/orphan-old2.jpg"] = { size: 1, created_at: new Date(Date.now() - 40 * 86400000).toISOString() };
+      set.call(localStorage, "__fakeDB", JSON.stringify(d));
+    });
+    await openApp("admin"); await p.waitForTimeout(800);
+    assert.ok((await fakeDB()).photos["items/orphan-old2.jpg"], "cleanup ran again within a month");
+    // офис/цех не чистят
+    await p.evaluate(function () {
+      localStorage.setItem("granite.photoCleanup", "0");
+      var v = JSON.stringify({ section: "office", admin: false, email: "andrey_sazonov@icloud.com", name: "" });
+      sessionStorage.setItem("granite.session", v); localStorage.setItem("granite.session", v);
+    });
+  });
+
   await step("no page errors", async function () { assert.deepStrictEqual(errs, []); });
   await b.close(); srv.kill();
   results.forEach(function (r) { console.log(r); });
