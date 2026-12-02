@@ -57,6 +57,8 @@ main{max-width:560px;margin:0 auto;padding:18px 16px 40px;display:flex;flex-dire
 .recent li:first-child{border-top:0}
 .recent li span:last-child{color:var(--ink-soft);white-space:nowrap}
 .empty{padding:14px;color:var(--ink-soft);font-size:.9rem;margin:0}
+.fixstage{display:flex;flex-direction:column;gap:6px;font-size:.88rem;font-weight:600;color:var(--ink-soft)}
+.fixstage b{font-size:1.15rem;padding:13px 14px;border-radius:14px;border:1px solid #3d4047;background:#15171a;color:var(--gold,#d4a95a)}
 .card select{font:inherit;font-size:1.05rem;padding:13px 14px;border-radius:14px;border:1px solid #3d4047;background:#15171a;color:var(--ink)}
 .row2{display:flex;gap:10px}
 .row2 .btn{flex:1}
@@ -87,7 +89,7 @@ details.help li{margin:6px 0}
   <section class="who"><b id="wName"></b><span id="wRole"></span></section>
   <details class="help" id="help"><summary id="helpTitle"></summary><ul id="helpList"></ul></details>
   <section class="card">
-    <label><span id="stageLbl"></span><select id="stage"></select></label>
+    <div class="fixstage"><span id="stageLbl"></span><b id="myStage"></b></div>
     <label><span id="jobLbl"></span><input id="job" type="text" inputmode="text" autocomplete="off" maxlength="30"></label>
     <button type="button" class="sbtn" id="scanBtn"></button>
     <input type="file" id="photo" accept="image/*" capture="environment" hidden>
@@ -114,40 +116,40 @@ details.help li{margin:6px 0}
   "use strict";
   var S = window.SlabStages;
   var DICT = {
-    ru: { title: "Отметка работы", back: "← В цех", stage: "Этап", job: "Номер работы", scan: "📷 Сканировать QR с бумаги работы",
+    ru: { title: "Отметка работы", back: "← В цех", stage: "Ваша работа", noRole: "Работа", job: "Номер работы", scan: "📷 Сканировать QR с бумаги работы",
           start: "▶ Начать", stop: "■ Закончить", needJob: "Введите или отсканируйте номер работы.", started: "Начато", finished: "Закончено",
           notStarted: "Этот этап по этой работе вы ещё не начинали.", already: "Уже идёт: вы начали этот этап по этой работе.",
           noQr: "QR не прочитан. Сфотографируйте ближе или введите номер вручную.", live: "Сейчас в работе", liveNone: "Нет начатых работ",
           mine: "Ваши отметки", none: "Пока нет отметок", for: "идёт",
-          helpT: "Как отмечать работу", help: ["Выберите свой этап (например, «Распил CNC 1»).", "Введите номер работы или сфотографируйте QR на бумаге работы.",
+          helpT: "Как отмечать работу", help: ["Ваша работа уже указана — её вписал администратор. Выбирать ничего не нужно.", "Введите номер работы или сфотографируйте QR на бумаге работы.",
           "Нажмите «Начать», когда берёте работу, и «Закончить», когда отдали дальше.", "Начатые работы видны ниже — их можно закончить одной кнопкой.",
           "Администратор видит, кто и сколько времени делал каждый этап."] },
-    fr: { title: "Pointage du travail", back: "← Atelier", stage: "Étape", job: "Numéro du travail", scan: "📷 Scanner le QR de la feuille",
+    fr: { title: "Pointage du travail", back: "← Atelier", stage: "Votre poste", noRole: "Travail", job: "Numéro du travail", scan: "📷 Scanner le QR de la feuille",
           start: "▶ Commencer", stop: "■ Terminer", needJob: "Saisissez ou scannez le numéro du travail.", started: "Commencé", finished: "Terminé",
           notStarted: "Vous n’avez pas commencé cette étape pour ce travail.", already: "Déjà en cours : vous avez commencé cette étape.",
           noQr: "QR non lu. Rapprochez-vous ou saisissez le numéro.", live: "En cours", liveNone: "Aucun travail en cours",
           mine: "Vos pointages", none: "Aucun pointage", for: "depuis",
-          helpT: "Comment pointer", help: ["Choisissez votre étape (ex. « Découpe CNC 1 »).", "Saisissez le numéro du travail ou photographiez le QR de la feuille.",
+          helpT: "Comment pointer", help: ["Votre poste est déjà indiqué par l’administrateur. Rien à choisir.", "Saisissez le numéro du travail ou photographiez le QR de la feuille.",
           "« Commencer » quand vous prenez le travail, « Terminer » quand vous le passez.", "Les travaux en cours sont listés plus bas.",
           "L’administrateur voit qui a fait chaque étape et combien de temps."] },
-    en: { title: "Work check-in", back: "← Shop floor", stage: "Stage", job: "Job number", scan: "📷 Scan the QR on the job sheet",
+    en: { title: "Work check-in", back: "← Shop floor", stage: "Your job", noRole: "Work", job: "Job number", scan: "📷 Scan the QR on the job sheet",
           start: "▶ Start", stop: "■ Finish", needJob: "Enter or scan the job number.", started: "Started", finished: "Finished",
           notStarted: "You have not started this stage for this job.", already: "Already running: you started this stage for this job.",
           noQr: "QR not read. Move closer or type the number.", live: "In progress", liveNone: "Nothing in progress",
           mine: "Your check-ins", none: "No check-ins yet", for: "for",
-          helpT: "How to check in", help: ["Pick your stage (e.g. “Cutting CNC 1”).", "Type the job number or photograph the QR on the job sheet.",
+          helpT: "How to check in", help: ["Your job is already set by the admin. Nothing to pick.", "Type the job number or photograph the QR on the job sheet.",
           "Press Start when you take the job and Finish when you hand it on.", "Jobs you started are listed below with a Finish button.",
           "The admin sees who did each stage and how long it took."] },
-    es: { title: "Registro de trabajo", back: "← Taller", stage: "Etapa", job: "Número de trabajo", scan: "📷 Escanear el QR de la hoja",
+    es: { title: "Registro de trabajo", back: "← Taller", stage: "Su puesto", noRole: "Trabajo", job: "Número de trabajo", scan: "📷 Escanear el QR de la hoja",
           start: "▶ Empezar", stop: "■ Terminar", needJob: "Introduzca o escanee el número de trabajo.", started: "Empezado", finished: "Terminado",
           notStarted: "No ha empezado esta etapa para este trabajo.", already: "Ya en curso: empezó esta etapa para este trabajo.",
           noQr: "No se leyó el QR. Acérquese o escriba el número.", live: "En curso", liveNone: "Nada en curso",
           mine: "Sus registros", none: "Todavía no hay registros", for: "desde hace",
-          helpT: "Cómo registrar", help: ["Elija su etapa (p. ej. «Corte CNC 1»).", "Escriba el número de trabajo o fotografíe el QR de la hoja.",
+          helpT: "Cómo registrar", help: ["Su puesto ya lo indicó el administrador. No hay que elegir nada.", "Escriba el número de trabajo o fotografíe el QR de la hoja.",
           "Pulse Empezar al tomar el trabajo y Terminar al pasarlo.", "Los trabajos empezados aparecen abajo con un botón Terminar.",
           "El administrador ve quién hizo cada etapa y cuánto tardó."] }
   };
-  var LOG_KEY = "granite.log", STAGE_KEY = "granite.myStage";
+  var LOG_KEY = "granite.log";
   var lang = "ru";
   try { var sl = localStorage.getItem("granite.lang"); if (DICT[sl]) lang = sl; } catch (e) {}
   var ses = window.SlabAuth && window.SlabAuth.session();
@@ -177,10 +179,7 @@ details.help li{margin:6px 0}
     $("liveTitle").textContent = T.live; $("mineTitle").textContent = T.mine;
     $("helpTitle").textContent = T.helpT;
     $("helpList").innerHTML = ""; T.help.forEach(function (h) { var li = document.createElement("li"); li.textContent = h; $("helpList").appendChild(li); });
-    var sel = $("stage"), cur = sel.value || (function () { try { return localStorage.getItem(STAGE_KEY) || ""; } catch (e) { return ""; } })();
-    sel.innerHTML = "";
-    S.STAGES.forEach(function (st) { sel.add(new Option(st[lang] || st.ru, st.id)); });
-    if (cur) sel.value = cur;
+    $("myStage").textContent = myStage();
     Array.prototype.forEach.call(document.querySelectorAll(".lang button"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang)); });
     var spans = mySpans();
     var live = spans.filter(function (s) { return !s.end; }).reverse();
@@ -204,11 +203,12 @@ details.help li{margin:6px 0}
     $("empty").textContent = done.length ? "" : T.none; $("empty").hidden = !!done.length;
   }
   function say(ok, text) { $("err").textContent = ok ? "" : text; $("done").hidden = !ok; if (ok) $("done").textContent = text; }
+  // Этап = должность, которую админ вписал сотруднику; выбирать ничего не нужно
+  function myStage() { return String(me.role || "").trim() || DICT[lang].noRole; }
   function start() {
-    var T = DICT[lang], job = $("job").value.trim(), st = $("stage").value;
+    var T = DICT[lang], job = $("job").value.trim(), st = myStage();
     if (!job) return say(false, T.needJob);
     if (mySpans().some(function (s) { return !s.end && s.job === job && s.stage === st; })) return say(false, T.already);
-    try { localStorage.setItem(STAGE_KEY, st); } catch (e) {}
     if (add("start", job, st)) { say(true, T.started + ": № " + job + " · " + S.name(st, lang)); render(); }
   }
   function finish(job, st) {
@@ -220,9 +220,8 @@ details.help li{margin:6px 0}
   $("stopBtn").addEventListener("click", function () {
     var job = $("job").value.trim();
     if (!job) return say(false, DICT[lang].needJob);
-    finish(job, $("stage").value);
+    finish(job, myStage());
   });
-  $("stage").addEventListener("change", function () { try { localStorage.setItem(STAGE_KEY, $("stage").value); } catch (e) {} });
   // QR с бумаги работы: в нём номер работы (или наклейка куска «номер|…|…|…|работа»)
   $("scanBtn").addEventListener("click", function () { $("err").textContent = ""; $("photo").click(); });
   $("photo").addEventListener("change", function () {

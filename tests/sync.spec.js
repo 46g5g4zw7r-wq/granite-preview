@@ -347,7 +347,7 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
     });
     await p.goto(B + "worker.html");
     await p.waitForSelector("#startBtn");
-    await p.selectOption("#stage", "cnc1"); await p.fill("#job", "J-500"); await p.click("#startBtn");
+    assert.strictEqual(await p.textContent("#myStage"), "Пильщик"); await p.fill("#job", "J-500"); await p.click("#startBtn");
     assert.ok(/Начато/.test(await p.textContent("#done")), await p.textContent("#err"));
     assert.ok(/J-500/.test(await p.textContent("#liveList")), "not in progress list");
     await p.click("#startBtn");
@@ -371,7 +371,7 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
     var v = await p.textContent("#view");
     assert.ok(/Сейчас в работе/.test(v), "no live section");
     var live = await p.textContent("#liveTbl");
-    assert.ok(/J-500/.test(live) && /Распил CNC 1/.test(live) && /Иван/.test(live), "live row: " + live);
+    assert.ok(/J-500/.test(live) && /Пильщик/.test(live) && /Иван/.test(live), "live row: " + live);
     var jobsT = await p.textContent("#jobsTbl");
     assert.ok(/J-400/.test(jobsT) && /45 мин/.test(jobsT), "finished job: " + jobsT);
     await p.click('#jobsTbl [data-job="J-400"]');

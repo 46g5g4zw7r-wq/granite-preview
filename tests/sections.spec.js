@@ -268,6 +268,24 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
     await p.click("#logoutBtn"); await p.waitForURL(/index\.html/);
   });
 
+  await step("worker page: no stage list, the position the admin typed is the stage", async function () {
+    await home("ru"); await signIn("#goAdmin", "andrey_sazonov@icloud.com", "adminpass1");
+    await p.waitForURL(/app\.html\?s=admin/, { timeout: 15000 }); await p.waitForSelector("#staffForm", { timeout: 5000 });
+    await p.fill("#sfName", "Олег"); await p.fill("#sfEmail", "oleg"); await p.fill("#sfPosition", "Полировщик"); await p.fill("#sfPw", "temp12345");
+    await p.click("#sfAdd"); await p.waitForFunction(function () { return /Олег/.test((document.getElementById("sfMsg") || {}).textContent || ""); }, null, { timeout: 10000 });
+    await p.click("#logoutBtn"); await p.waitForURL(/index\.html/);
+    await home("ru"); await signIn("#goShop", "oleg", "temp12345");
+    await p.fill("#newPw", "olegpass9"); await p.fill("#newPw2", "olegpass9"); await p.click("#submitBtn");
+    await p.waitForURL(/app\.html\?s=shop/, { timeout: 15000 });
+    await p.goto(B + "worker.html"); await p.waitForSelector("#startBtn");
+    assert.strictEqual(await p.locator("#stage").count(), 0, "stage list still there");
+    assert.ok((await p.textContent("#myStage")).indexOf("Полировщик") >= 0, "position not shown as the stage");
+    await p.fill("#job", "4512"); await p.click("#startBtn");
+    var last = await p.evaluate(function () { var l = JSON.parse(localStorage.getItem("granite.log") || "[]"); return l[l.length - 1]; });
+    assert.strictEqual(last.stage, "Полировщик"); assert.strictEqual(last.job, "4512"); assert.strictEqual(last.ev, "start");
+    assert.ok((await p.textContent("#liveList")).indexOf("Полировщик") >= 0, "running job does not show the position");
+  });
+
   await step("no page errors", async function () { assert.deepStrictEqual(errs, []); });
   await b.close(); srv.kill();
   results.forEach(function (r) { console.log(r); });
