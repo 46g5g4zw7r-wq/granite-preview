@@ -267,6 +267,11 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
     assert.strictEqual(await p.locator("#view .qrimg").count(), 1, "QR must be one, not per employee");
     assert.ok(/slabtrail\.com/.test(await p.textContent("#siteQr")), "no address under QR");
     assert.strictEqual(await p.getAttribute("#supportLink", "href"), "mailto:support@slabtrail.com", "no support on the admin page");
+    async function at() { return p.evaluate(function () { return document.activeElement && document.activeElement.id; }); }
+    await p.focus("#sfName"); await p.keyboard.press("ArrowDown"); assert.strictEqual(await at(), "sfEmail", "arrow down in admin staff form");
+    await p.keyboard.press("ArrowDown"); assert.strictEqual(await at(), "sfSection");
+    await p.keyboard.press("ArrowDown"); assert.strictEqual(await at(), "sfPosition", "arrow down must leave the section list");
+    await p.keyboard.press("ArrowUp"); await p.keyboard.press("ArrowUp"); assert.strictEqual(await at(), "sfEmail");
     await p.click("#logoutBtn"); await p.waitForURL(/index\.html/);
   });
 
