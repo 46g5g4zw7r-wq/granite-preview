@@ -161,6 +161,14 @@
       if (SECTION === "shop" && i === 6) b.hidden = true;
       tabs.appendChild(b);
     });
+    // «Описание» — подробный рассказ о сайте, только на странице админа
+    if (SECTION === "admin" && window.SlabAbout) {
+      var ab = document.createElement("button");
+      ab.type = "button"; ab.className = "tab"; ab.id = "tabAbout"; ab.setAttribute("role", "tab");
+      ab.setAttribute("aria-selected", String(currentTab === T.tabs.length));
+      ab.textContent = window.SlabAbout.tab(lang);
+      tabs.appendChild(ab);
+    }
     sectionLabels();
 
     var inStock = ITEMS.filter(function (x) { return x.st !== "job" && x.st !== "brak" && x.st !== "sold"; });
@@ -1221,6 +1229,7 @@
     box.innerHTML = "";
     if (i === 4) { renderStaffView(box); return; }
     if (i === 6) { renderStatusView(box); return; }
+    if (i === 7) { if (window.SlabAbout) window.SlabAbout.render(box, lang); return; }
     var h = document.createElement("h2");
     h.className = "view-title";
     h.textContent = V.title;

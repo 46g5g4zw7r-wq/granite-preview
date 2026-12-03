@@ -189,6 +189,22 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
       await p.evaluate(function () { localStorage.setItem("granite.trialStart", String(Date.now())); });
     });
 
+    await step("admin page: About tab with the detailed guide and a feedback/support button; office has no such tab", async function () {
+      await p.goto(B + "app.html?s=admin"); await p.waitForTimeout(500);
+      await p.click('.lang button[data-lang="en"]');
+      await p.click("#tabAbout");
+      var txt = await p.textContent("#aboutView");
+      assert.ok(/How SlabTrail works/.test(txt) && /14 days/.test(txt) && /\$1/.test(txt) && /Moraware/.test(txt), txt.slice(0, 300));
+      assert.ok(/ready to take your wishes into account/.test(txt), "no wishes/feedback paragraph");
+      var href = await p.getAttribute("#aboutFeedback", "href");
+      assert.ok(/^mailto:support@slabtrail\.com\?subject=/.test(href), href);
+      await p.click('.lang button[data-lang="ru"]');
+      assert.ok(/Подробное описание работы нашего сайта/.test(await p.textContent("#view")), "About not re-rendered in Russian");
+      assert.ok(/Оставить отзыв/.test(await p.textContent("#aboutFeedback")));
+      await p.goto(B + "app.html?s=office"); await p.waitForTimeout(400);
+      assert.strictEqual(await p.$("#tabAbout"), null, "office sees the About tab");
+    });
+
     await step("company on a free (house) plan: no trial bar, no lock even after the trial dates", async function () {
       await p.evaluate(function () {
         var d = JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); d.companyPlan = "free"; Object.keys(d.profiles).forEach(function (k) { d.profiles[k].company_id = "co-1"; });
