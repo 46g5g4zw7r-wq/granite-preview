@@ -5,7 +5,7 @@ var assert = require("assert");
 var fs = require("fs");
 var path = require("path");
 var ROOT = path.resolve(__dirname, "..");
-var PAGES = ["index.html", "app.html", "worker.html", "labels.html", "links.html", "print.html"];
+var PAGES = ["index.html", "app.html", "worker.html", "labels.html", "links.html", "print.html", "measure.html"];
 execSync("rm -rf /tmp/sw-sec && cp -r " + ROOT + " /tmp/sw-sec && rm -rf /tmp/sw-sec/.git /tmp/sw-sec/.superpowers");
 var srv = spawn("python3", ["-m", "http.server", "8768"], { cwd: "/tmp/sw-sec", stdio: "ignore" });
 var srv2 = spawn("python3", ["-m", "http.server", "8769"], { cwd: "/tmp/sw-sec", stdio: "ignore" });

@@ -32,94 +32,95 @@ function dims(text) { var m = /([\d.]+)\s*×\s*([\d.]+)/.exec(text || ""); retur
   await p.click('.lang button[data-lang="en"]');
   await p.click("#shopAdd");
 
+  async function m() { return (await p.waitForSelector("#msrFrame", { state: "attached" })).contentFrame(); }
   async function measure(file) {
     await p.evaluate(function () { document.getElementById("iMeasureFile").value = ""; });
     await p.setInputFiles("#iMeasureFile", file);
-    await p.waitForSelector("#msr:not([hidden])", { timeout: 5000 });
+    await (await m()).waitForSelector("#msr:not([hidden])", { timeout: 5000 });
   }
 
   await step("button is labelled and first run asks for marker size; bad values rejected", async function () {
     assert.ok((await p.textContent("#iMeasure")).indexOf("Take photo and measure") >= 0, "label");
     await measure("/tmp/scene.jpg");
-    await p.waitForSelector("#msrMmAsk:not([hidden])", { timeout: 5000 });
+    await (await m()).waitForSelector("#msrMmAsk:not([hidden])", { timeout: 5000 });
     for (var bad of ["abc", "0"]) {
-      await p.fill("#msrMm", bad); await p.click("#msrMmOk");
-      assert.ok(await p.isVisible("#msrMmAsk"), "accepted " + bad);
+      await (await m()).fill("#msrMm", bad); await (await m()).click("#msrMmOk");
+      assert.ok(await (await m()).isVisible("#msrMmAsk"), "accepted " + bad);
     }
-    await p.fill("#msrMm", "100"); await p.click("#msrMmOk");
+    await (await m()).fill("#msrMm", "100"); await (await m()).click("#msrMmOk");
   });
 
   await step("auto contour: 3..12 handles and size about 59.1 x 35.4 in", async function () {
-    await p.waitForFunction(function () { return window.SlabMeasure && window.SlabMeasure._state && window.SlabMeasure._state().points.length >= 3; }, null, { timeout: 60000 });
-    var n = await p.evaluate(function () { return window.SlabMeasure._state().points.length; });
+    await (await m()).waitForFunction(function () { return window.SlabMeasure && window.SlabMeasure._state && window.SlabMeasure._state().points.length >= 3; }, null, { timeout: 60000 });
+    var n = await (await m()).evaluate(function () { return window.SlabMeasure._state().points.length; });
     assert.ok(n >= 3 && n <= 12, "points " + n);
-    var d = dims(await p.textContent("#msrDim"));
+    var d = dims(await (await m()).textContent("#msrDim"));
     assert.ok(d, "no dims"); near(d[0], 59.1, 0.7, "W"); near(d[1], 35.4, 0.7, "H");
   });
 
   await step("edit hint stays visible even when the small-marker warning shows", async function () {
-    var hint = await p.evaluate(function () { return window.SlabMeasure._T.en.hint; });
-    var all = await p.evaluate(function () { return document.getElementById("msr").textContent; });
+    var hint = await (await m()).evaluate(function () { return window.SlabMeasure._T.en.hint; });
+    var all = await (await m()).evaluate(function () { return document.getElementById("msr").textContent; });
     assert.ok(all.indexOf(hint) >= 0, "hint not shown");
   });
 
   await step("dragging a point changes the numbers; fewer than 3 points disables Done", async function () {
-    var before = await p.textContent("#msrArea");
-    var h = await p.evaluate(function () { return window.SlabMeasure._state().handleScreen(0); });
+    var before = await (await m()).textContent("#msrArea");
+    var h = await (await m()).evaluate(function () { return window.SlabMeasure._state().handleScreen(0); });
     await p.mouse.move(h[0], h[1]); await p.mouse.down(); await p.mouse.move(h[0] + 60, h[1] + 60, { steps: 5 }); await p.mouse.up();
-    assert.notStrictEqual(await p.textContent("#msrArea"), before, "area unchanged");
-    var n = await p.evaluate(function () { return window.SlabMeasure._state().points.length; });
-    for (var i = 0; i < n - 2; i++) { await p.evaluate(function () { window.SlabMeasure._state().select(0); }); await p.click("#msrDel"); }
-    assert.ok(await p.isDisabled("#msrDone"), "Done enabled with 2 points");
-    await p.click("#msrRetakeSame"); // restore auto contour on the same photo
-    await p.waitForFunction(function () { return window.SlabMeasure._state().points.length >= 3; }, null, { timeout: 60000 });
+    assert.notStrictEqual(await (await m()).textContent("#msrArea"), before, "area unchanged");
+    var n = await (await m()).evaluate(function () { return window.SlabMeasure._state().points.length; });
+    for (var i = 0; i < n - 2; i++) { await (await m()).evaluate(function () { window.SlabMeasure._state().select(0); }); await (await m()).click("#msrDel"); }
+    assert.ok(await (await m()).isDisabled("#msrDone"), "Done enabled with 2 points");
+    await (await m()).click("#msrRetakeSame"); // restore auto contour on the same photo
+    await (await m()).waitForFunction(function () { return window.SlabMeasure._state().points.length >= 3; }, null, { timeout: 60000 });
   });
 
   await step("Reset points shows the 'looking…' message before the heavy work", async function () {
-    var shown = await p.evaluate(function () {
+    var shown = await (await m()).evaluate(function () {
       document.getElementById("msrRetakeSame").click();
       return document.getElementById("msrMsg").textContent;
     });
-    assert.strictEqual(shown, await p.evaluate(function () { return window.SlabMeasure._T.en.finding; }));
-    await p.waitForFunction(function () { return window.SlabMeasure._state().points.length >= 3 && document.getElementById("msrMsg").textContent === window.SlabMeasure._T.en.hint; }, null, { timeout: 60000 });
+    assert.strictEqual(shown, await (await m()).evaluate(function () { return window.SlabMeasure._T.en.finding; }));
+    await (await m()).waitForFunction(function () { return window.SlabMeasure._state().points.length >= 3 && document.getElementById("msrMsg").textContent === window.SlabMeasure._T.en.hint; }, null, { timeout: 60000 });
   });
 
   await step("crossing outline: warning shown and Done disabled", async function () {
-    await p.evaluate(function () { var st = window.SlabMeasure._state(); var q = st.points; st.setPoints([q[0], q[2], q[1], q[3 % q.length]]); });
-    var w = await p.textContent("#msrWarn");
-    assert.strictEqual(w, await p.evaluate(function () { return window.SlabMeasure._T.en.crossing; }), "warning: " + w);
-    assert.ok(await p.isDisabled("#msrDone"), "Done enabled for a crossing outline");
-    await p.click("#msrRetakeSame");
-    await p.waitForFunction(function () { return window.SlabMeasure._state().points.length >= 3 && !document.getElementById("msrDone").disabled; }, null, { timeout: 60000 });
+    await (await m()).evaluate(function () { var st = window.SlabMeasure._state(); var q = st.points; st.setPoints([q[0], q[2], q[1], q[3 % q.length]]); });
+    var w = await (await m()).textContent("#msrWarn");
+    assert.strictEqual(w, await (await m()).evaluate(function () { return window.SlabMeasure._T.en.crossing; }), "warning: " + w);
+    assert.ok(await (await m()).isDisabled("#msrDone"), "Done enabled for a crossing outline");
+    await (await m()).click("#msrRetakeSame");
+    await (await m()).waitForFunction(function () { return window.SlabMeasure._state().points.length >= 3 && !document.getElementById("msrDone").disabled; }, null, { timeout: 60000 });
   });
 
   await step("changing the marker size keeps edited points and rescales the numbers", async function () {
-    var h = await p.evaluate(function () { return window.SlabMeasure._state().handleScreen(0); });
+    var h = await (await m()).evaluate(function () { return window.SlabMeasure._state().handleScreen(0); });
     await p.mouse.move(h[0], h[1]); await p.mouse.down(); await p.mouse.move(h[0] + 30, h[1] + 30, { steps: 4 }); await p.mouse.up();
-    var before = await p.evaluate(function () { return JSON.stringify(window.SlabMeasure._state().points); });
-    var d0 = dims(await p.textContent("#msrDim"));
-    await p.click("#msrMmEdit"); await p.waitForSelector("#msrMmAsk:not([hidden])");
-    await p.fill("#msrMm", "127"); await p.click("#msrMmOk"); await p.waitForTimeout(300);
-    var after = await p.evaluate(function () { return JSON.stringify(window.SlabMeasure._state().points); });
+    var before = await (await m()).evaluate(function () { return JSON.stringify(window.SlabMeasure._state().points); });
+    var d0 = dims(await (await m()).textContent("#msrDim"));
+    await (await m()).click("#msrMmEdit"); await (await m()).waitForSelector("#msrMmAsk:not([hidden])");
+    await (await m()).fill("#msrMm", "127"); await (await m()).click("#msrMmOk"); await p.waitForTimeout(300);
+    var after = await (await m()).evaluate(function () { return JSON.stringify(window.SlabMeasure._state().points); });
     assert.strictEqual(after, before, "points changed");
-    var d1 = dims(await p.textContent("#msrDim"));
+    var d1 = dims(await (await m()).textContent("#msrDim"));
     near(d1[0], d0[0] * 1.27, 0.3, "W rescaled"); near(d1[1], d0[1] * 1.27, 0.3, "H rescaled");
-    await p.click("#msrMmEdit"); await p.waitForSelector("#msrMmAsk:not([hidden])");
-    await p.fill("#msrMm", "100"); await p.click("#msrMmOk"); await p.waitForTimeout(300);
-    await p.click("#msrRetakeSame"); // вернуть автоконтур для следующих шагов
-    await p.waitForFunction(function () { return window.SlabMeasure._state().points.length >= 3 && document.getElementById("msrMsg").textContent === window.SlabMeasure._T.en.hint; }, null, { timeout: 60000 });
+    await (await m()).click("#msrMmEdit"); await (await m()).waitForSelector("#msrMmAsk:not([hidden])");
+    await (await m()).fill("#msrMm", "100"); await (await m()).click("#msrMmOk"); await p.waitForTimeout(300);
+    await (await m()).click("#msrRetakeSame"); // вернуть автоконтур для следующих шагов
+    await (await m()).waitForFunction(function () { return window.SlabMeasure._state().points.length >= 3 && document.getElementById("msrMsg").textContent === window.SlabMeasure._T.en.hint; }, null, { timeout: 60000 });
   });
 
   await step("language switch while open translates the screen", async function () {
-    await p.click('#msr .mlang button[data-lang="es"]');
+    await (await m()).click('#msr .mlang button[data-lang="es"]');
     assert.ok(await p.evaluate(function () { return document.documentElement.lang === "es"; }), "app language not switched");
-    assert.strictEqual((await p.textContent("#msrTitle")).trim(), await p.evaluate(function () { return window.SlabMeasure._T.es.title; }));
-    await p.click('#msr .mlang button[data-lang="en"]');
+    assert.strictEqual((await (await m()).textContent("#msrTitle")).trim(), await (await m()).evaluate(function () { return window.SlabMeasure._T.es.title; }));
+    await (await m()).click('#msr .mlang button[data-lang="en"]');
   });
 
   await step("Done fills width/height and photo; Save stores meas", async function () {
-    await p.click("#msrDone");
-    await p.waitForSelector("#msr", { state: "hidden" });
+    await (await m()).click("#msrDone");
+    await (await m()).waitForSelector("#msr", { state: "hidden" });
     near(parseFloat(await p.inputValue("#iW")), 59.1, 0.7, "iW");
     near(parseFloat(await p.inputValue("#iH")), 35.4, 0.7, "iH");
     await p.fill("#iName", "Test remnant"); await p.fill("#iCell", "Z-09");
@@ -138,17 +139,17 @@ function dims(text) { var m = /([\d.]+)\s*×\s*([\d.]+)/.exec(text || ""); retur
   await step("no marker -> message and retake button", async function () {
     await p.click("#shopAdd");
     await measure("/tmp/scene_nomarker.jpg");
-    await p.waitForFunction(function () { var e = document.getElementById("msrMsg"); return e && /marker/i.test(e.textContent); }, null, { timeout: 60000 });
-    assert.ok(await p.isVisible("#msrRetake"));
-    await p.click("#msrCancel");
+    await (await m()).waitForFunction(function () { var e = document.getElementById("msrMsg"); return e && /marker/i.test(e.textContent); }, null, { timeout: 60000 });
+    assert.ok(await (await m()).isVisible("#msrRetake"));
+    await (await m()).click("#msrCancel");
   });
 
   await step("EXIF-rotated phone photo is measured upright", async function () {
     await p.click("#shopAdd");
     await measure("/tmp/scene_exif.jpg");
-    await p.waitForFunction(function () { return window.SlabMeasure._state().points.length >= 3; }, null, { timeout: 60000 });
-    var d = dims(await p.textContent("#msrDim")); near(d[0], 59.1, 0.7, "W"); near(d[1], 35.4, 0.7, "H");
-    await p.click("#msrCancel");
+    await (await m()).waitForFunction(function () { return window.SlabMeasure._state().points.length >= 3; }, null, { timeout: 60000 });
+    var d = dims(await (await m()).textContent("#msrDim")); near(d[0], 59.1, 0.7, "W"); near(d[1], 35.4, 0.7, "H");
+    await (await m()).click("#msrCancel");
   });
 
   await step("browsers without createImageBitmap: photo still loads and the temporary URL is released", async function () {
@@ -165,8 +166,8 @@ function dims(text) { var m = /([\d.]+)\s*×\s*([\d.]+)/.exec(text || ""); retur
     await p2.click("#shopAdd");
     await p2.evaluate(function () { document.getElementById("iMeasureFile").value = ""; });
     await p2.setInputFiles("#iMeasureFile", "/tmp/scene.jpg");
-    await p2.waitForFunction(function () { return window.SlabMeasure._state().points.length >= 3; }, null, { timeout: 60000 });
-    assert.ok(await p2.evaluate(function () { return window.__revoked; }) >= 1, "object URL not revoked");
+    await (await (await p2.$("#msrFrame")).contentFrame()).waitForFunction(function () { return window.SlabMeasure._state().points.length >= 3; }, null, { timeout: 60000 });
+    assert.ok(await (await (await p2.$("#msrFrame")).contentFrame()).evaluate(function () { return window.__revoked; }) >= 1, "object URL not revoked");
     await p2.close();
   });
 
@@ -188,8 +189,8 @@ function dims(text) { var m = /([\d.]+)\s*×\s*([\d.]+)/.exec(text || ""); retur
   await step("open three times in a row without console errors", async function () {
     for (var i = 0; i < 3; i++) {
       await p.click("#shopAdd"); await measure("/tmp/scene.jpg");
-      await p.waitForFunction(function () { return window.SlabMeasure._state().points.length >= 3; }, null, { timeout: 60000 });
-      await p.click("#msrCancel");
+      await (await (await p.$("#msrFrame")).contentFrame()).waitForFunction(function () { return window.SlabMeasure._state().points.length >= 3; }, null, { timeout: 60000 });
+      await (await (await p.$("#msrFrame")).contentFrame()).click("#msrCancel");
     }
     assert.deepStrictEqual(errs, [], JSON.stringify(errs).slice(0, 400));
   });

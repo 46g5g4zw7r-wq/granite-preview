@@ -2,7 +2,7 @@
 <html lang="ru" translate="no">
 <head>
 <meta name="google" content="notranslate">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://diydirqvwvpmwatemgoe.supabase.co; media-src 'self' blob:; connect-src 'self' data: https://diydirqvwvpmwatemgoe.supabase.co wss://diydirqvwvpmwatemgoe.supabase.co; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://diydirqvwvpmwatemgoe.supabase.co; media-src 'self' blob:; connect-src 'self' data: https://diydirqvwvpmwatemgoe.supabase.co wss://diydirqvwvpmwatemgoe.supabase.co; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script src="js/app-1.js"></script>
 <script src="js/app-2.js"></script>
 <script src="vendor/supabase.js"></script>
@@ -240,6 +240,8 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .btn.gold:active{background:linear-gradient(180deg,#f7e2b0,#e0b06a);color:#2a1d07;border-color:#c09048}
 html[data-theme="dark"] .btn:active,html[data-theme="dark"] .sm:active,html[data-theme="dark"] .seg button:active{background:linear-gradient(180deg,#8a6a2e,#5c4620);color:#fff3d6;border-color:#c09048}
 html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a062,#8a6a2e);color:#fff}
+#msrFrame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1000;background:transparent}
+#msrFrame[hidden]{display:none}
 </style>
 <script src="vendor/jsQR.js"></script>
 <script src="vendor/qrcodejs.min.js"></script>
@@ -384,9 +386,8 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
   <section class="view off" id="view" aria-live="polite"></section>
 </main>
 
+<iframe id="msrFrame" src="measure.html" title="Измерение по фото" hidden></iframe>
+<script src="js/measure-host.js"></script>
 <script src="js/app-4.js"></script>
-<script src="measure-core.js"></script>
-<script src="measure-cv.js"></script>
-<script src="measure-ui.js"></script>
 </body>
 </html>

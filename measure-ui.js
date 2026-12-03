@@ -83,7 +83,9 @@
       b.addEventListener("click", function () {
         // Язык всего приложения: нажимаем его же кнопку, чтобы форма под экраном тоже переключилась
         var appBtn = document.querySelector('.lang button[data-lang="' + code + '"]');
-        if (appBtn) appBtn.click(); else window.SlabMeasure.setLang(code);
+        if (appBtn) appBtn.click();
+        else if (window.parent !== window) window.parent.postMessage({ type: "lang-pick", lang: code }, location.origin);
+        else window.SlabMeasure.setLang(code);
         if (lang !== code) window.SlabMeasure.setLang(code);
       });
     });
