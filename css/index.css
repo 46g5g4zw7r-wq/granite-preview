@@ -201,6 +201,4 @@ body.login-open .guide-btn{display:none}
 .guide-steps b{display:block;margin-bottom:3px;font-size:1rem}
 .guide-steps p{margin:0;line-height:1.5;font-size:.93rem;color:#4a4233}
 .guide-more{margin:14px 0 0;font-size:.88rem;color:#6b5a3a}
-.guide-foot{margin-top:14px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;font-size:.85rem;color:#6b5a3a}
-.guide-mail{display:inline-block;text-decoration:none;font-weight:700;color:#fff;background:linear-gradient(180deg,#d9b276,#a87f3a);border:1px solid #8a6a2e;border-radius:999px;padding:10px 18px}
 @media (max-width:640px){.guide-btn{top:66px;left:12px;font-size:.92rem;padding:10px 16px}}

@@ -373,7 +373,7 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
     assert.ok(/ссылк/i.test(await p.textContent("#rErr")) && await p.isHidden("#rForm"), "no expired-link message");
   });
 
-  await step("home: big 'How to get started' button top-left opens the steps (connect, admin sign-in, 14 days free, staff) with a mail button", async function () {
+  await step("home: big 'How to get started' button top-left opens the steps (connect, admin sign-in, 14 days free, staff), no way to write to us", async function () {
     var c4 = await b.newContext({ viewport: { width: 1200, height: 800 } }); var g = await c4.newPage();
     await g.goto(B + "index.html"); await g.waitForTimeout(300);
     var box = await g.locator("#guideBtn").boundingBox();
@@ -382,7 +382,8 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
     await g.click("#guideBtn"); await g.waitForSelector("#guide:not([hidden])");
     var t = await g.textContent("#guide");
     assert.ok(/Connect your company/.test(t) && /Administrator sign-in/.test(t) && /14 days free/.test(t) && /\$1/.test(t) && /Add your team/.test(t), t.slice(0, 300));
-    assert.ok(/^mailto:support@slabtrail\.com\?subject=/.test(await g.getAttribute("#guideMail", "href")));
+    assert.strictEqual(await g.locator("#guide a[href^='mailto:']").count(), 0, "guide must not offer writing to us");
+    assert.ok(!/@/.test(t), "guide shows an e-mail address");
     await g.keyboard.press("Escape"); assert.ok(await g.isHidden("#guide"), "Esc does not close");
     await g.click('.lang button[data-lang="ru"]');
     assert.ok(/Как начать/.test(await g.textContent("#guideBtn")), await g.textContent("#guideBtn"));
