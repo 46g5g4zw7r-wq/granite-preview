@@ -1,0 +1,1 @@
+document.getElementById("labelsHelp").appendChild(window.SlabHelp.box("labels"));

@@ -2,9 +2,9 @@
 <html lang="ru" translate="no">
 <head>
 <meta name="google" content="notranslate">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://diydirqvwvpmwatemgoe.supabase.co; media-src 'self' blob:; connect-src 'self' https://diydirqvwvpmwatemgoe.supabase.co wss://diydirqvwvpmwatemgoe.supabase.co; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
-<script>if(window.top!==window.self){document.documentElement.style.display="none";try{window.top.location=window.self.location.href;}catch(e){}}</script>
-<script>if(location.protocol==="http:"&&location.hostname!=="localhost"&&location.hostname!=="127.0.0.1"){location.replace("https://"+location.host+location.pathname+location.search+location.hash);}</script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://diydirqvwvpmwatemgoe.supabase.co; media-src 'self' blob:; connect-src 'self' https://diydirqvwvpmwatemgoe.supabase.co wss://diydirqvwvpmwatemgoe.supabase.co; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<script src="js/labels-1.js"></script>
+<script src="js/labels-2.js"></script>
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -56,7 +56,7 @@ details.help summary{cursor:pointer;font-weight:700;color:#8a6a2e}
 <div class="wrap">
   <h1>Печать QR-наклеек</h1>
   <div id="labelsHelp"></div>
-  <script>document.getElementById("labelsHelp").appendChild(window.SlabHelp.box("labels"));</script>
+  <script src="js/labels-3.js"></script>
   <p class="note">Наклейка 20 × 60 мм, QR 18 мм. Печатайте в масштабе 100 %, без «По размеру страницы». Номера S-001… берутся из счётчика приложения, поэтому повторов не будет. В QR записаны номер, название, размер, ячейка, номер работы и производитель.</p>
 
   <form id="f">
@@ -94,94 +94,12 @@ details.help summary{cursor:pointer;font-weight:700;color:#8a6a2e}
   </form>
 
   <div id="sheet"></div>
-  <script>window.fillMakerList(document.getElementById("makerList"));</script>
+  <script src="js/labels-4.js"></script>
 </div>
 
 <script src="vendor/qrcode.min.js"></script>
 <script src="vendor/supabase.js"></script>
 <script src="cloud.js"></script>
-<script>
-(function () {
-  var $ = function (id) { return document.getElementById(id); };
-  var sheet = $("sheet"), err = $("err");
-  var modeSel = $("mode");
-  var pageStyle = document.createElement("style");
-  document.head.appendChild(pageStyle);
-  function applyMode(m) {
-    sheet.className = m;
-    pageStyle.textContent = m === "sheet" ? "@page { size: A4; margin: 5mm; }" : "@page { size: 20mm 60mm; margin: 0; }";
-    try { localStorage.setItem("granite.printMode", m); } catch (e) {}
-  }
-  var savedMode = null;
-  try { savedMode = localStorage.getItem("granite.printMode"); } catch (e) {}
-  modeSel.value = savedMode === "sheet" ? "sheet" : "roll";
-  applyMode(modeSel.value);
-  modeSel.addEventListener("change", function () { applyMode(modeSel.value); });
-
-  // Тот же общий счётчик на сервере, что в приложении, чтобы номера не повторялись
-  function takeCodes(n) {
-    if (!window.SlabCloud || !window.SlabCloud.backend()) return Promise.reject(new Error("net"));
-    return window.SlabCloud.reserveCodes(n);
-  }
-
-  // Размер "126 × 36" или "126x36" -> "126x36"; в QR нельзя вводить разделитель "|"
-  function cleanPart(v) { return String(v || "").replace(/\|/g, " ").replace(/\s+/g, " ").trim(); }
-  function sizeForQr(v) {
-    var m = String(v || "").match(/(\d+(?:[.,]\d+)?)\s*[x×*Xх]\s*(\d+(?:[.,]\d+)?)/);
-    return m ? m[1] + "x" + m[2] : "";
-  }
-  // Payload: code|name|size|cell. Printed: QR, code, name, size, cell.
-  function makeLabel(code, name, size, cell, job, maker, onReady) {
-    var box = document.createElement("div");
-    box.className = "label";
-    var qr = document.createElement("div");
-    qr.className = "qr";
-    box.appendChild(qr);
-    var c = document.createElement("div");
-    c.className = "code";
-    c.textContent = code;
-    box.appendChild(c);
-    var t = document.createElement("div");
-    t.className = "txt";
-    t.textContent = [name, maker, size ? size + " in" : "", cell ? "яч. " + cell : "", job ? "Работа " + job : ""].filter(Boolean).join("\n");
-    t.style.whiteSpace = "pre-line";
-    box.appendChild(t);
-    var payload = [code, cleanPart(name), sizeForQr(size), cleanPart(cell), cleanPart(job), cleanPart(maker)].join("|");
-    box.setAttribute("data-payload", payload);
-    // 600 px image, 4-module quiet zone, error correction M; shown at 17 mm so it prints sharp
-    QRCode.toDataURL(payload, { errorCorrectionLevel: "M", margin: 4, width: 600 }).then(function (url) {
-      var img = new Image();
-      img.alt = "";
-      img.src = url;
-      qr.appendChild(img);
-      if (onReady) onReady(box);
-    });
-    return box;
-  }
-
-  $("make").addEventListener("click", function () {
-    err.textContent = "";
-    var n = parseInt($("count").value, 10);
-    if (!n || n < 1 || n > 50) { err.textContent = "Введите число от 1 до 50."; return; }
-    var name = $("name").value.trim(), size = $("size").value.trim(), cell = $("cell").value.trim(), job = $("job").value.trim(), maker = $("maker").value.trim();
-    if (!name) { err.textContent = "Введите название камня: оно печатается на наклейке и попадает в QR."; return; }
-    var btn = $("make"); btn.disabled = true;
-    takeCodes(n).then(function (codes) {
-      btn.disabled = false;
-      if (!codes || !codes.length) throw new Error("empty");
-      sheet.innerHTML = "";
-      codes.forEach(function (c) { sheet.appendChild(makeLabel(c, name, size, cell, job, maker)); });
-    }).catch(function () {
-      btn.disabled = false;
-      err.textContent = "Не удалось получить номера с сервера. Войдите в SlabTrail (Офис или Админ) в этом браузере и проверьте интернет.";
-    });
-  });
-
-  $("print").addEventListener("click", function () {
-    if (!sheet.children.length) { err.textContent = "Сначала сформируйте наклейки."; return; }
-    window.print();
-  });
-})();
-</script>
+<script src="js/labels-5.js"></script>
 </body>
 </html>
