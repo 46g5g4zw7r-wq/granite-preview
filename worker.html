@@ -167,7 +167,7 @@ details.help li{margin:6px 0}
   function add(ev, job, stage) {
     var list = log();
     list.push({ time: new Date().toISOString(), name: me.name, role: me.role, email: me.email, job: job, stage: stage, ev: ev });
-    try { localStorage.setItem(LOG_KEY, JSON.stringify(list.slice(-2000))); } catch (e) { $("err").textContent = "!"; return false; }
+    try { localStorage.setItem(LOG_KEY, JSON.stringify(list)); } catch (e) { $("err").textContent = "!"; return false; }
     return true;
   }
   function render() {

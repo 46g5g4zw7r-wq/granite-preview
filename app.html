@@ -706,7 +706,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     var list = [];
     try { list = JSON.parse(localStorage.getItem("granite.pieceLog") || "[]"); } catch (e) { list = []; }
     list.unshift(Object.assign({ time: new Date().toISOString() }, entry));
-    try { localStorage.setItem("granite.pieceLog", JSON.stringify(list.slice(0, 300))); } catch (e) {}
+    try { localStorage.setItem("granite.pieceLog", JSON.stringify(list)); } catch (e) {}
   }
   function savePieces() { try { localStorage.setItem(ITEM_KEY, JSON.stringify(ADDED)); } catch (e) {} }
   document.getElementById("pkCancel").addEventListener("click", function () { pickForm.hidden = true; });
@@ -778,7 +778,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     var list = [];
     try { list = JSON.parse(localStorage.getItem("granite.pieceLog") || "[]"); } catch (e) { list = []; }
     list.unshift({ time: new Date().toISOString(), code: x.code || "", name: x.name, action: "trash" });
-    try { localStorage.setItem("granite.pieceLog", JSON.stringify(list.slice(0, 200))); } catch (e) {}
+    try { localStorage.setItem("granite.pieceLog", JSON.stringify(list)); } catch (e) {}
     renderGrid();
   }
 
@@ -1006,7 +1006,7 @@ html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a0
     var list = [];
     try { list = JSON.parse(localStorage.getItem("granite.pieceLog") || "[]"); } catch (e) { list = []; }
     list.unshift({ time: new Date().toISOString(), code: hit.code, name: hit.name, action: "cut" });
-    try { localStorage.setItem("granite.pieceLog", JSON.stringify(list.slice(0, 200))); } catch (e) {}
+    try { localStorage.setItem("granite.pieceLog", JSON.stringify(list)); } catch (e) {}
     foundThumb.src = safeImg(hit.img);
     foundText.textContent = L.took.replace("{name}", hit.name).replace("{code}", hit.code);
     found.hidden = false;

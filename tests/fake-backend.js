@@ -63,7 +63,7 @@
       pullLogs: function (key) {
         if (!section()) return denied();
         return Promise.resolve(db().logs.filter(function (l) { return l.key === key; })
-          .sort(function (a, b) { return Date.parse(b.time) - Date.parse(a.time); }).slice(0, key === "granite.log" ? 2000 : 300));
+          .sort(function (a, b) { return Date.parse(b.time) - Date.parse(a.time); }));
       },
       pullKv: function () {
         if (!section()) return denied();

@@ -13,8 +13,7 @@
   var LOG_KEYS = ["granite.pieceLog", "granite.log"];
   var DOC_KEYS = ["granite.edits", "granite.company", "granite.trialStart", "granite.trialExt", "granite.perms"];
   var STAFF_KEY = "granite.staff", SNAP_KEY = "granite.syncSnap", BLOCK_KEY = "granite.seqBlock", SES_KEY = "granite.session";
-  var LOG_LIMIT = 300, WORK_LIMIT = 2000; // журнал кусков / отметки цеха (по ним считается время производства)
-  function limitFor(key) { return key === "granite.log" ? WORK_LIMIT : LOG_LIMIT; }
+  var LOG_PAGE = 1000; // журналы в облаке — полная история, читаем страницами, ничего не режем
 
   /* ---------- Чистые функции (проверяются тестами в node) ---------- */
   function stable(v) {
@@ -49,7 +48,7 @@
   function logTime(e) { var t = Date.parse(e && e.time); return isNaN(t) ? 0 : t; }
   // Журнал с сервера в том порядке, в каком его держит страница
   function orderLog(key, entries) {
-    var list = entries.slice().sort(function (x, y) { return logTime(y) - logTime(x); }).slice(0, limitFor(key));
+    var list = entries.slice().sort(function (x, y) { return logTime(y) - logTime(x); });
     return key === "granite.log" ? list.reverse() : list; // работники дописывают в конец, куски — в начало
   }
   function staffRows(profiles) {
@@ -121,7 +120,18 @@
       myProfile: function (id) { return sb.from("profiles").select("*").eq("id", id).maybeSingle().then(ok); },
       profiles: function () { return sb.from("profiles").select("*").then(ok); },
       pullItems: function () { return sb.from("items").select("code,data,deleted").then(ok); },
-      pullLogs: function (key) { return sb.from("logs").select("entry,time").eq("key", key).order("time", { ascending: false }).limit(limitFor(key)).then(ok); },
+      pullLogs: function (key) {
+        var all = [];
+        function page(from) {
+          return sb.from("logs").select("entry,time").eq("key", key)
+            .order("time", { ascending: false }).order("id", { ascending: false })
+            .range(from, from + LOG_PAGE - 1).then(ok).then(function (rows) {
+              all = all.concat(rows || []);
+              return (rows || []).length < LOG_PAGE ? all : page(from + LOG_PAGE);
+            });
+        }
+        return page(0);
+      },
       pullKv: function () { return sb.from("kv").select("key,value").then(ok); },
       // Ключи уникальности — внутри компании (company_id приходит в строке; нет — база подставит компанию пользователя)
       upsertItems: function (rows) { return sb.from("items").upsert(rows, { onConflict: "company_id,code" }).then(ok); },
