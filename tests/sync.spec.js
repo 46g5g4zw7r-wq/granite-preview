@@ -656,6 +656,7 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
     assert.ok(/Оля/.test(await p.textContent("#jobImportMsg")), await p.textContent("#jobImportMsg"));
     await p.click("#jobImportClear");
     assert.ok(!/M-4521/.test(await p.textContent("#view .tbl")), "list not cleared");
+    await p.waitForFunction(function () { var d = JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); return d.kv["granite.jobs"] == null; }, null, { timeout: 5000 });
     await p.click("#tabs button:nth-child(3)");
     var log = await p.$$eval("#view .tbl-row", function (r) { return r.map(function (x) { return x.textContent; }); });
     assert.ok(log.some(function (t) { return /Загружен список работ: 2/.test(t) && /moraware-open-jobs\.csv/.test(t) && /Оля/.test(t); }), log.slice(0, 5).join(" | "));
