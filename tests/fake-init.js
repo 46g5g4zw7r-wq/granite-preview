@@ -13,5 +13,5 @@ module.exports = function (opts) {
       "if(!sessionStorage.getItem('granite.session'))sessionStorage.setItem('granite.session',JSON.stringify({section:'admin',admin:true,email:'andrey_sazonov@icloud.com',name:''}));})();";
   }
   // Настоящий supabase.js не нужен: cloud.js берёт window.SLAB_BACKEND
-  return src + "\n" + seed;
+  return "window.__TEST_CAPTCHA_SITEKEY='';\n" + src + "\n" + seed;
 };

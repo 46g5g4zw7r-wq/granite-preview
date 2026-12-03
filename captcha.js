@@ -3,7 +3,7 @@
    Ключ сайта публичный (виден всем), секретный ключ хранится только в Supabase. */
 (function (root) {
   "use strict";
-  var SITEKEY = root.__TEST_CAPTCHA_SITEKEY || "";
+  var SITEKEY = typeof root.__TEST_CAPTCHA_SITEKEY === "string" ? root.__TEST_CAPTCHA_SITEKEY : "0x4AAAAAAGdYzwQ_rUzR8nVS";
   var widget = null, pending = null, loading = null, holder = null;
 
   function enabled() { return !!SITEKEY; }
