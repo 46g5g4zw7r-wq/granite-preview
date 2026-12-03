@@ -624,7 +624,7 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
     assert.ok(photo && photo.indexOf("co-1/items/") === 0, "photo not in company folder: " + photo);
   });
 
-  await step("orders: admin imports open jobs from a Moraware export; list is shared, client fills in, office sees it without the import button", async function () {
+  await step("orders: admin imports open jobs from a Moraware export; list is shared, client fills in, office re-imports and clears; journal records who", async function () {
     var fs = require("fs");
     fs.writeFileSync("/tmp/moraware-open-jobs.csv", "﻿Job Name,Job #,Account,Template Date\r\nSmith Kitchen,M-4521,\"Smith, John\",12/03/2026\r\nLee Vanity,M-4522,Lee Design,\r\n,,,\r\n");
     fs.writeFileSync("/tmp/old.xls", Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0]));
@@ -649,7 +649,18 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
     await openApp("office");
     await p.click("#tabs button:nth-child(4)");
     assert.ok(/M-4521/.test(await p.textContent("#view")), "office does not see imported jobs");
-    assert.strictEqual(await p.$("#jobImportBtn"), null, "office sees the import button");
+    assert.ok(/andrey_sazonov@icloud\.com/.test(await p.textContent("#jobImportMsg")), "who imported is not shown: " + await p.textContent("#jobImportMsg"));
+    // офис со своим логином перезагружает и очищает список — оба действия в журнале с именем
+    await p.setInputFiles("#jobFile", "/tmp/moraware-open-jobs.csv");
+    await p.waitForSelector("#jobColJob"); await p.click("#jobImportOk");
+    assert.ok(/Оля/.test(await p.textContent("#jobImportMsg")), await p.textContent("#jobImportMsg"));
+    await p.click("#jobImportClear");
+    assert.ok(!/M-4521/.test(await p.textContent("#view .tbl")), "list not cleared");
+    await p.click("#tabs button:nth-child(3)");
+    var log = await p.$$eval("#view .tbl-row", function (r) { return r.map(function (x) { return x.textContent; }); });
+    assert.ok(log.some(function (t) { return /Загружен список работ: 2/.test(t) && /moraware-open-jobs\.csv/.test(t) && /Оля/.test(t); }), log.slice(0, 5).join(" | "));
+    assert.ok(log.some(function (t) { return /Очищен список работ/.test(t) && /Оля/.test(t); }), log.slice(0, 5).join(" | "));
+    assert.ok(log.some(function (t) { return /Загружен список работ: 2/.test(t) && /andrey_sazonov/.test(t); }), "admin import missing from journal");
   });
 
   await step("no page errors", async function () { assert.deepStrictEqual(errs, []); });

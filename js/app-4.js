@@ -350,22 +350,22 @@
       job: "Колонка с номером работы", client: "Колонка с клиентом", none: "— нет —", found: "Найдено работ: {n}", ok: "Загрузить список", cancel: "Отмена",
       done: "Список обновлён: {n} работ, {d}", last: "Последняя загрузка: {n} работ, {d}{f}", clear: "Очистить список",
       errOld: "Это старый формат .xls. Сохраните файл как .xlsx или .csv и загрузите снова.", errRead: "Не удалось прочитать файл. Нужен .xlsx или .csv.",
-      errEmpty: "В файле нет строк с данными.", errJob: "Выберите колонку с номером работы.", errBig: "Файл больше 5 МБ.", fromFile: "из файла" },
+      errEmpty: "В файле нет строк с данными.", errJob: "Выберите колонку с номером работы.", errBig: "Файл больше 5 МБ.", fromFile: "из файла", logImport: "Загружен список работ: {n}", logClear: "Очищен список работ", by: "загрузил(а)" },
     fr: { btn: "Importer les travaux depuis Excel / Moraware", hint: "Dans Moraware (Systemize), ouvrez la liste des travaux ouverts et exportez-la vers Excel. Importez le fichier ici : numéros et clients apparaîtront dans « Commandes ». Un nouvel import remplace l’ancienne liste.",
       job: "Colonne du numéro de travail", client: "Colonne du client", none: "— aucune —", found: "Travaux trouvés : {n}", ok: "Importer la liste", cancel: "Annuler",
       done: "Liste mise à jour : {n} travaux, {d}", last: "Dernier import : {n} travaux, {d}{f}", clear: "Vider la liste",
       errOld: "Ancien format .xls. Enregistrez le fichier en .xlsx ou .csv puis réessayez.", errRead: "Impossible de lire le fichier. Il faut un .xlsx ou un .csv.",
-      errEmpty: "Le fichier ne contient aucune ligne de données.", errJob: "Choisissez la colonne du numéro de travail.", errBig: "Le fichier dépasse 5 Mo.", fromFile: "du fichier" },
+      errEmpty: "Le fichier ne contient aucune ligne de données.", errJob: "Choisissez la colonne du numéro de travail.", errBig: "Le fichier dépasse 5 Mo.", fromFile: "du fichier", logImport: "Liste des travaux importée : {n}", logClear: "Liste des travaux vidée", by: "par" },
     en: { btn: "Import jobs from Excel / Moraware", hint: "In Moraware (Systemize), open the list of open jobs and export it to Excel. Upload the file here: job numbers and clients will appear in Orders. A new upload replaces the old list.",
       job: "Job number column", client: "Client column", none: "— none —", found: "Jobs found: {n}", ok: "Import list", cancel: "Cancel",
       done: "List updated: {n} jobs, {d}", last: "Last import: {n} jobs, {d}{f}", clear: "Clear list",
       errOld: "This is the old .xls format. Save the file as .xlsx or .csv and upload again.", errRead: "Couldn’t read the file. Use .xlsx or .csv.",
-      errEmpty: "The file has no data rows.", errJob: "Choose the job number column.", errBig: "The file is over 5 MB.", fromFile: "from file" },
+      errEmpty: "The file has no data rows.", errJob: "Choose the job number column.", errBig: "The file is over 5 MB.", fromFile: "from file", logImport: "Jobs list imported: {n}", logClear: "Jobs list cleared", by: "by" },
     es: { btn: "Importar trabajos desde Excel / Moraware", hint: "En Moraware (Systemize), abra la lista de trabajos abiertos y expórtela a Excel. Suba el archivo aquí: los números y clientes aparecerán en «Pedidos». Una nueva carga reemplaza la lista anterior.",
       job: "Columna del número de trabajo", client: "Columna del cliente", none: "— ninguna —", found: "Trabajos encontrados: {n}", ok: "Importar lista", cancel: "Cancelar",
       done: "Lista actualizada: {n} trabajos, {d}", last: "Última carga: {n} trabajos, {d}{f}", clear: "Vaciar lista",
       errOld: "Es el formato antiguo .xls. Guarde el archivo como .xlsx o .csv y vuelva a subirlo.", errRead: "No se pudo leer el archivo. Use .xlsx o .csv.",
-      errEmpty: "El archivo no tiene filas de datos.", errJob: "Elija la columna del número de trabajo.", errBig: "El archivo supera 5 MB.", fromFile: "del archivo" }
+      errEmpty: "El archivo no tiene filas de datos.", errJob: "Elija la columna del número de trabajo.", errBig: "El archivo supera 5 MB.", fromFile: "del archivo", logImport: "Lista de trabajos importada: {n}", logClear: "Lista de trabajos vaciada", by: "por" }
   };
   var JOBS_KEY = "granite.jobs", jobImport = null; // jobImport: {name, rows, map} — файл ждёт подтверждения
   function importedJobs() {
@@ -387,7 +387,7 @@
     var msg = document.createElement("p"); msg.className = "mnote"; msg.id = "jobImportMsg";
     var err = document.createElement("p"); err.className = "merr"; err.id = "jobImportErr"; err.setAttribute("role", "alert");
     var cur = importedJobs();
-    if (cur.jobs.length) msg.textContent = JT.last.replace("{n}", cur.jobs.length).replace("{d}", jobDate(cur.at)).replace("{f}", cur.file ? " · " + cur.file : "");
+    if (cur.jobs.length) msg.textContent = JT.last.replace("{n}", cur.jobs.length).replace("{d}", jobDate(cur.at)).replace("{f}", (cur.file ? " · " + cur.file : "") + (cur.by ? " · " + JT.by + " " + cur.by : ""));
     open.addEventListener("click", function () { file.value = ""; file.click(); });
     file.addEventListener("change", function () {
       var f = file.files && file.files[0];
@@ -401,9 +401,14 @@
       }, function (e) { err.textContent = e && e.code === "old-xls" ? JT.errOld : JT.errRead; });
     });
     wrap.appendChild(open); wrap.appendChild(file);
-    if (cur.jobs.length && admin) {
+    if (cur.jobs.length) {
       var clr = document.createElement("button"); clr.type = "button"; clr.className = "btn sm"; clr.id = "jobImportClear"; clr.textContent = JT.clear;
-      clr.addEventListener("click", function () { try { localStorage.removeItem(JOBS_KEY); } catch (e) {} renderView(3); });
+      clr.addEventListener("click", function () {
+        var n = importedJobs().jobs.length;
+        try { localStorage.removeItem(JOBS_KEY); } catch (e) {}
+        logPiece({ action: "jobsClear", n: n, by: whoAmI() });
+        renderView(3);
+      });
       wrap.appendChild(clr);
     }
     wrap.appendChild(hint); wrap.appendChild(msg);
@@ -431,12 +436,13 @@
       okb.addEventListener("click", function () {
         var jobs = SJ.toJobs(jobImport.rows, jobImport.map);
         if (jobImport.map.job < 0 || !jobs.length) { err.textContent = jobImport.map.job < 0 ? JT.errJob : JT.errEmpty; return; }
-        var at = new Date().toISOString(), name = jobImport.name;
-        try { localStorage.setItem(JOBS_KEY, JSON.stringify({ jobs: jobs, at: at, file: name })); } catch (e) { err.textContent = JT.errBig; return; }
+        var at = new Date().toISOString(), name = jobImport.name, by = whoAmI();
+        try { localStorage.setItem(JOBS_KEY, JSON.stringify({ jobs: jobs, at: at, file: name, by: by })); } catch (e) { err.textContent = JT.errBig; return; }
+        logPiece({ action: "jobsImport", name: name, n: jobs.length, by: by });
         jobImport = null;
         renderView(3);
         var m = document.getElementById("jobImportMsg");
-        if (m) m.textContent = JT.done.replace("{n}", jobs.length).replace("{d}", jobDate(at));
+        if (m) m.textContent = JT.done.replace("{n}", jobs.length).replace("{d}", jobDate(at)) + (by ? " · " + JT.by + " " + by : "");
       });
       nob.addEventListener("click", function () { jobImport = null; renderView(3); });
       form.appendChild(count); form.appendChild(okb); form.appendChild(nob);
@@ -472,12 +478,16 @@
       var d = new Date(e.time);
       var SL = SALE_T[lang] || SALE_T.ru;
       var who = [e.client, e.job ? "№ " + e.job : ""].filter(Boolean).join(" · ");
+      var JT = JI_T[lang] || JI_T.ru;
+      if (e.action === "jobsImport" || e.action === "jobsClear")
+        return { cells: [d.toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }),
+                         e.action === "jobsImport" ? JT.logImport.replace("{n}", e.n || 0) : JT.logClear, e.name || "", "—", e.by || "—"], src: "l", k: 0 };
       var act = e.action === "cut" ? L.logCut : e.action === "job" ? L.logJob + " " + (e.job || "")
               : e.action === "brak" ? L.logBrak + ": " + (e.reason || "")
               : e.action === "resv" ? SL.logResv + (who ? ": " + who : "") : e.action === "unresv" ? SL.logUnresv
               : e.action === "sold" ? SL.logSold + (who ? ": " + who : "") : e.action === "unsold" ? SL.logUnsold : L.logTrash;
       return { cells: [d.toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }),
-                       act, e.name || "", e.code || "—", "—"], src: "l", k: 0 };
+                       act, e.name || "", e.code || "—", e.by || "—"], src: "l", k: 0 };
     });
   }
 
@@ -1254,7 +1264,7 @@
         });
       }
       box.appendChild(bar);
-      if (admin) box.appendChild(jobImportPanel()); // офису — после того как правила базы разрешат ему ключ granite.jobs
+      if (admin || SECTION === "office") box.appendChild(jobImportPanel()); // правила базы: granite.jobs пишут админ и офис
     }
     var t = document.createElement("div");
     t.className = "tbl";
