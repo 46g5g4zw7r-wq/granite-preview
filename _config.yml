@@ -1,0 +1,4 @@
+# GitHub Pages (Jekyll): что не публиковать на сайте. Файлы остаются в репозитории.
+exclude:
+  - tests
+  - make_photo.py
