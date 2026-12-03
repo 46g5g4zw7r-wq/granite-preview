@@ -185,3 +185,22 @@ body.login-open .center{z-index:60}
 .bg-s27{background-image:url(../img/s27.jpg)}
 .bg-s7{background-image:url(../img/s7.jpg)}
 .bg-s21{background-image:url(../img/s21.jpg)}
+.guide-btn{position:absolute;top:16px;left:16px;z-index:4;font:inherit;font-size:1.05rem;font-weight:700;letter-spacing:.02em;color:#2a1d07;background:linear-gradient(180deg,#f3d79c,#d9a957 55%,#b8863a);border:1px solid #8a6a2e;border-radius:999px;padding:13px 24px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.55);transition:transform .15s,box-shadow .15s}
+.guide-btn:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.55)}
+.guide-btn:focus-visible{outline:3px solid #fff3d6;outline-offset:3px}
+body.login-open .guide-btn{display:none}
+.guide{position:fixed;inset:0;z-index:100;background:rgba(8,9,11,.66);backdrop-filter:blur(4px);display:flex;align-items:flex-start;justify-content:center;padding:24px 14px;overflow:auto}
+.guide[hidden]{display:none}
+.guide-card{background:#fbf7ef;color:#2b261d;border-radius:20px;max-width:640px;width:100%;padding:22px 24px 20px;box-shadow:0 24px 60px rgba(0,0,0,.5);text-align:left}
+.guide-head{display:flex;align-items:flex-start;gap:12px}
+.guide-head h2{margin:0;flex:1;font-size:1.35rem;line-height:1.25}
+.guide-x{font:inherit;font-size:1.6rem;line-height:1;border:0;background:none;color:#6b5a3a;cursor:pointer;padding:0 4px}
+.guide-steps{margin:16px 0 0;padding:0;list-style:none;counter-reset:g;display:grid;gap:12px}
+.guide-steps li{counter-increment:g;position:relative;padding:12px 14px 12px 54px;background:#fff;border:1px solid #e6dcc8;border-radius:14px}
+.guide-steps li::before{content:counter(g);position:absolute;left:14px;top:12px;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,#d9b276,#a87f3a);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+.guide-steps b{display:block;margin-bottom:3px;font-size:1rem}
+.guide-steps p{margin:0;line-height:1.5;font-size:.93rem;color:#4a4233}
+.guide-more{margin:14px 0 0;font-size:.88rem;color:#6b5a3a}
+.guide-foot{margin-top:14px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;font-size:.85rem;color:#6b5a3a}
+.guide-mail{display:inline-block;text-decoration:none;font-weight:700;color:#fff;background:linear-gradient(180deg,#d9b276,#a87f3a);border:1px solid #8a6a2e;border-radius:999px;padding:10px 18px}
+@media (max-width:640px){.guide-btn{top:66px;left:12px;font-size:.92rem;padding:10px 16px}}

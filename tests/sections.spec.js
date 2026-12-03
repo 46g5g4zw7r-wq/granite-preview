@@ -373,6 +373,28 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
     assert.ok(/ссылк/i.test(await p.textContent("#rErr")) && await p.isHidden("#rForm"), "no expired-link message");
   });
 
+  await step("home: big 'How to get started' button top-left opens the steps (connect, admin sign-in, 14 days free, staff) with a mail button", async function () {
+    var c4 = await b.newContext({ viewport: { width: 1200, height: 800 } }); var g = await c4.newPage();
+    await g.goto(B + "index.html"); await g.waitForTimeout(300);
+    var box = await g.locator("#guideBtn").boundingBox();
+    assert.ok(box && box.x < 60 && box.y < 60 && box.height >= 40, "button not big in the top-left: " + JSON.stringify(box));
+    assert.ok(/How to get started/.test(await g.textContent("#guideBtn")));
+    await g.click("#guideBtn"); await g.waitForSelector("#guide:not([hidden])");
+    var t = await g.textContent("#guide");
+    assert.ok(/Connect your company/.test(t) && /Administrator sign-in/.test(t) && /14 days free/.test(t) && /\$1/.test(t) && /Add your team/.test(t), t.slice(0, 300));
+    assert.ok(/^mailto:support@slabtrail\.com\?subject=/.test(await g.getAttribute("#guideMail", "href")));
+    await g.keyboard.press("Escape"); assert.ok(await g.isHidden("#guide"), "Esc does not close");
+    await g.click('.lang button[data-lang="ru"]');
+    assert.ok(/Как начать/.test(await g.textContent("#guideBtn")), await g.textContent("#guideBtn"));
+    await g.click("#guideBtn"); assert.ok(/Подключите компанию/.test(await g.textContent("#guide")));
+    await g.click("#guideClose"); assert.ok(await g.isHidden("#guide"));
+    // на телефоне кнопка не наезжает на выбор языка
+    await g.setViewportSize({ width: 360, height: 740 }); await g.waitForTimeout(200);
+    var gb = await g.locator("#guideBtn").boundingBox(), lb = await g.locator(".lang").boundingBox();
+    assert.ok(gb.x + gb.width <= lb.x || gb.y + gb.height <= lb.y || gb.y >= lb.y + lb.height, "button overlaps languages on a phone: " + JSON.stringify([gb, lb]));
+    await c4.close();
+  });
+
   await step("fresh browser: every page opens in English, languages listed EN FR ES RU", async function () {
     var c3 = await b.newContext(); var r = await c3.newPage();
     for (var pg of ["index.html", "app.html?s=office", "worker.html", "print.html", "links.html"]) {
