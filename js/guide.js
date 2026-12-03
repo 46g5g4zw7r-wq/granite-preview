@@ -70,6 +70,7 @@
     var t = G[lang()];
     btn.textContent = "ⓘ " + t.btn;
     card.innerHTML = "";
+    if (panel.hidden) return; // содержимое (и ссылка на почту) появляется только в открытом окне
     var head = el("div", "guide-head", null, card);
     var h = el("h2", null, t.title, head); h.id = "guideTitle";
     var x = el("button", "guide-x", "×", head); x.type = "button"; x.id = "guideClose"; x.setAttribute("aria-label", t.close);
@@ -83,7 +84,7 @@
     el("span", null, t.ask, foot);
   }
   var lastFocus = null;
-  function open() { render(); lastFocus = document.activeElement; panel.hidden = false; document.body.classList.add("guide-open"); var c = document.getElementById("guideClose"); if (c) c.focus(); }
+  function open() { lastFocus = document.activeElement; panel.hidden = false; render(); document.body.classList.add("guide-open"); var c = document.getElementById("guideClose"); if (c) c.focus(); }
   function close() { panel.hidden = true; document.body.classList.remove("guide-open"); if (lastFocus && lastFocus.focus) lastFocus.focus(); }
   btn.addEventListener("click", open);
   panel.addEventListener("click", function (e) { if (e.target === panel) close(); });
