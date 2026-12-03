@@ -222,3 +222,16 @@ html[data-theme="dark"] .btn:active,html[data-theme="dark"] .sm:active,html[data
 html[data-theme="dark"] .btn.gold:active{background:linear-gradient(180deg,#c9a062,#8a6a2e);color:#fff}
 #msrFrame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1000;background:transparent}
 #msrFrame[hidden]{display:none}
+.job-import{display:grid;gap:8px;margin:0 0 14px;padding:12px 14px;border:1px dashed var(--line);border-radius:14px;max-width:760px}
+.job-import>.btn{justify-self:start}
+.job-map{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.job-map label{display:grid;gap:4px;font-size:.85rem;font-weight:600;color:var(--ink-soft)}
+.job-map select{font:inherit;padding:8px 10px;border:1px solid #cfc8bb;border-radius:10px;background:#fff;color:inherit}
+.job-map .mnote{flex-basis:100%}
+html[data-theme="dark"] .job-map select{background:#1c1e22;color:#ece6da;border-color:#3d4047}
+.job-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.job-bar input{font:inherit;font-size:1rem;padding:9px 12px;border:1px solid #cfc8bb;border-radius:10px;background:#fff;color:inherit;min-width:0;flex:1 1 180px;max-width:280px}
+.job-bar .mnote{flex-basis:100%}
+html[data-theme="dark"] .job-bar input{background:#1c1e22;color:#ece6da;border-color:#3d4047}
+.job-import{grid-template-columns:auto auto 1fr}
+.job-import>.mnote,.job-import>.merr,.job-import>.job-map{grid-column:1/-1}

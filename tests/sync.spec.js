@@ -624,6 +624,34 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
     assert.ok(photo && photo.indexOf("co-1/items/") === 0, "photo not in company folder: " + photo);
   });
 
+  await step("orders: admin imports open jobs from a Moraware export; list is shared, client fills in, office sees it without the import button", async function () {
+    var fs = require("fs");
+    fs.writeFileSync("/tmp/moraware-open-jobs.csv", "﻿Job Name,Job #,Account,Template Date\r\nSmith Kitchen,M-4521,\"Smith, John\",12/03/2026\r\nLee Vanity,M-4522,Lee Design,\r\n,,,\r\n");
+    fs.writeFileSync("/tmp/old.xls", Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0]));
+    await p.evaluate(function () { sessionStorage.setItem("granite.session", JSON.stringify({ section: "admin", admin: true, email: "andrey_sazonov@icloud.com", name: "" })); });
+    await openApp("admin");
+    await p.click("#tabs button:nth-child(4)");
+    await p.setInputFiles("#jobFile", "/tmp/old.xls");
+    await p.waitForFunction(function () { return /\.xlsx/.test(document.getElementById("jobImportErr").textContent); }, null, { timeout: 3000 });
+    await p.setInputFiles("#jobFile", "/tmp/moraware-open-jobs.csv");
+    await p.waitForSelector("#jobColJob");
+    assert.strictEqual(await p.$eval("#jobColJob", function (s) { return s.options[s.selectedIndex].textContent; }), "Job #");
+    assert.strictEqual(await p.$eval("#jobColClient", function (s) { return s.options[s.selectedIndex].textContent; }), "Account");
+    assert.ok(/2/.test(await p.textContent("#jobImportCount")), await p.textContent("#jobImportCount"));
+    await p.click("#jobImportOk");
+    var rows = await p.$$eval("#view .tbl-row", function (r) { return r.map(function (x) { return x.textContent; }); });
+    assert.ok(rows.some(function (t) { return /M-4521/.test(t) && /Smith, John/.test(t); }), rows.join(" | "));
+    assert.ok(rows.some(function (t) { return /M-4522/.test(t) && /Lee Design/.test(t); }), rows.join(" | "));
+    await p.waitForFunction(function () { var d = JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); var v = d.kv["granite.jobs"]; return v && JSON.parse(v).jobs.length === 2; }, null, { timeout: 5000 });
+    await p.fill("#jobNum", "m-4522");
+    assert.strictEqual(await p.inputValue("#jobClient"), "Lee Design");
+    await p.evaluate(function () { sessionStorage.setItem("granite.session", JSON.stringify({ section: "office", admin: false, email: "andrey_sazonov@icloud.com", name: "Оля" })); });
+    await openApp("office");
+    await p.click("#tabs button:nth-child(4)");
+    assert.ok(/M-4521/.test(await p.textContent("#view")), "office does not see imported jobs");
+    assert.strictEqual(await p.$("#jobImportBtn"), null, "office sees the import button");
+  });
+
   await step("no page errors", async function () { assert.deepStrictEqual(errs, []); });
   await b.close(); srv.kill();
   results.forEach(function (r) { console.log(r); });
