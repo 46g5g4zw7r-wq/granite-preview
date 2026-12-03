@@ -41,7 +41,7 @@
       dim: "Medida total", area: "Superficie", inner: "Rectángulo más grande dentro", ft2: "pie²", crossing: "Las líneas del contorno se cruzan — la superficie saldría mal. Mueva los puntos para que sigan el borde de la pieza.", fail: "No se pudo procesar la foto. Inténtelo de nuevo." }
   };
 
-  var lang = "ru", ui = null, st = null, resolveFn = null;
+  var lang = "en", ui = null, st = null, resolveFn = null;
 
   function L() { return T[lang] || T.ru; }
   function storeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -62,7 +62,7 @@
     var head = el("header", {}, root);
     el("h2", { id: "msrTitle" }, head);
     var ml = el("span", { "class": "mlang" }, head);
-    ["ru", "fr", "en", "es"].forEach(function (code) {
+    ["en", "fr", "es", "ru"].forEach(function (code) {
       var b = el("button", { type: "button", "data-lang": code, text: code.toUpperCase() }, ml);
       b.addEventListener("click", function () {
         // Язык всего приложения: нажимаем его же кнопку, чтобы форма под экраном тоже переключилась

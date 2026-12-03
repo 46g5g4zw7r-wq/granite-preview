@@ -138,17 +138,18 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
       assert.ok(/index\.html/.test(p.url()), "removed worker signed in");
     });
 
-    await step("trial bar shows days left; 'need more time' disabled under 50 pieces", async function () {
+    await step("trial bar: 14 free days, then the first month for $1; no 'need more time' extension", async function () {
       await home("ru"); await signIn("#goAdmin", "andrey_sazonov@icloud.com", "adminpass1");
       await p.waitForURL(/app\.html\?s=admin/, { timeout: 15000 }); await p.waitForTimeout(400);
-      assert.ok(/30|29/.test(await p.textContent("#trialBar")), await p.textContent("#trialBar"));
-      assert.ok(await p.isDisabled("#trialMore"), "extension available with < 50 pieces");
+      var tb = await p.textContent("#trialBar");
+      assert.ok(/14|13/.test(tb) && /\$1/.test(tb), tb);
+      assert.ok(!(await p.isVisible("#trialMore")), "extension button still shown");
     });
 
     await step("language switch translates the section header", async function () {
       await p.click('.lang button[data-lang="en"]');
       assert.ok(/Sign out/i.test(await p.textContent("#logoutBtn")), await p.textContent("#logoutBtn"));
-      assert.ok(/trial/i.test(await p.textContent("#trialBar")), await p.textContent("#trialBar"));
+      assert.ok(/Free: \d+ days left/.test(await p.textContent("#trialBar")), await p.textContent("#trialBar"));
     });
   }
 
@@ -175,16 +176,35 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
     });
 
     await step("after the trial ends: pay screen opens and adding is locked everywhere", async function () {
-      await p.evaluate(function () { localStorage.setItem("granite.trialStart", String(Date.now() - 31 * 86400000)); localStorage.removeItem("granite.trialExt"); });
+      await p.evaluate(function () { localStorage.setItem("granite.trialStart", String(Date.now() - 15 * 86400000)); localStorage.removeItem("granite.trialExt"); });
       await p.goto(B + "app.html?s=office"); await p.waitForTimeout(400);
       assert.ok(!(await p.isVisible("#payScreen")) && !(await p.isVisible("#trialBar")), "pay screen / trial bar must be on the admin page only");
       assert.ok(!(await p.isVisible("#add")), "+ Add still available in office");
       await p.goto(B + "app.html?s=admin"); await p.waitForTimeout(400);
       assert.ok(await p.isVisible("#payScreen"), "pay screen not shown on the admin page");
+      assert.ok(/\$1/.test(await p.textContent("#payScreen")), "pay screen does not offer the $1 month: " + await p.textContent("#payScreen"));
       assert.ok(await p.isVisible("#trialBar"), "trial bar not on the admin page");
       await p.goto(B + "app.html?s=shop"); await p.waitForTimeout(400);
       assert.ok(!(await p.isVisible("#shopAdd")) && !(await p.isVisible("#shopMeasure")), "shop can still add after trial");
       await p.evaluate(function () { localStorage.setItem("granite.trialStart", String(Date.now())); });
+    });
+
+    await step("company on a free (house) plan: no trial bar, no lock even after the trial dates", async function () {
+      await p.evaluate(function () {
+        var d = JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); d.companyPlan = "free"; Object.keys(d.profiles).forEach(function (k) { d.profiles[k].company_id = "co-1"; });
+        Storage.prototype.setItem.call(localStorage, "__fakeDB", JSON.stringify(d));
+        localStorage.setItem("granite.trialStart", String(Date.now() - 400 * 86400000));
+      });
+      await p.goto(B + "app.html?s=admin"); await p.waitForTimeout(600);
+      assert.ok(!(await p.isVisible("#trialBar")), "trial bar shown for a free company");
+      assert.ok(!(await p.isVisible("#payScreen")), "pay screen shown for a free company");
+      await p.goto(B + "app.html?s=office"); await p.waitForTimeout(600);
+      assert.ok(await p.isVisible("#add"), "free company is locked");
+      await p.evaluate(function () {
+        var d = JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); delete d.companyPlan; Object.keys(d.profiles).forEach(function (k) { delete d.profiles[k].company_id; }); localStorage.removeItem("granite.plan");
+        Storage.prototype.setItem.call(localStorage, "__fakeDB", JSON.stringify(d));
+        localStorage.setItem("granite.trialStart", String(Date.now()));
+      });
     });
   }
 
@@ -337,6 +357,20 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
     assert.ok(/ссылк/i.test(await p.textContent("#rErr")) && await p.isHidden("#rForm"), "no expired-link message");
   });
 
+  await step("fresh browser: every page opens in English, languages listed EN FR ES RU", async function () {
+    var c3 = await b.newContext(); var r = await c3.newPage();
+    for (var pg of ["index.html", "app.html?s=office", "worker.html", "print.html", "links.html"]) {
+      await r.goto(B + pg); await r.waitForTimeout(300);
+      var order = await r.$$eval("[data-lang]", function (bs) { return bs.filter(function (x) { return x.offsetParent !== null || x.closest(".lang,#langs,.langs"); }).map(function (x) { return x.getAttribute("data-lang"); }); });
+      var first4 = order.slice(0, 4).join(",");
+      assert.strictEqual(first4, "en,fr,es,ru", pg + " order " + order.join(","));
+      var on = await r.$eval('[data-lang="en"]', function (x) { return x.getAttribute("aria-pressed"); });
+      assert.strictEqual(on, "true", pg + ": English not selected");
+      assert.strictEqual(await r.evaluate(function () { return document.documentElement.lang; }), "en", pg + " html lang");
+    }
+    await c3.close();
+  });
+
   await step("captcha: with a site key, sign-in and the reset e-mail carry a Turnstile token", async function () {
     var c2 = await b.newContext();
     await c2.addInitScript({ content: require("./fake-init.js")({ as: "admin" }) });
@@ -355,7 +389,7 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
     await q.waitForFunction(function () { return !!window.SlabAuth && !!document.getElementById("goAdmin"); });
     await q.click("#goAdmin"); await q.waitForSelector("#login.open");
     await q.fill("#email", "andrey_sazonov@icloud.com"); await q.click("#forgotBtn");
-    await q.waitForFunction(function () { return /отправ/i.test(document.getElementById("err").textContent); }, null, { timeout: 5000 });
+    await q.waitForFunction(function () { return /sent/i.test(document.getElementById("err").textContent); }, null, { timeout: 5000 });
     var reset = await q.evaluate(function () { var d = JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); return (d.resets || []).slice(-1)[0]; });
     assert.ok(reset && /^tok-/.test(reset.captcha || ""), "reset without captcha token: " + JSON.stringify(reset));
     assert.deepStrictEqual(qerr, []);

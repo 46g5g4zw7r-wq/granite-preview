@@ -14,7 +14,7 @@
           short: "La contraseña debe tener al menos 8 caracteres.", mismatch: "Las contraseñas no coinciden.", expired: "El enlace caducó o ya se usó. En la portada pulse «Admin» → «¿Olvidó la contraseña?» otra vez.",
           fail: "No se pudo guardar. Compruebe Internet e inténtelo de nuevo.", wait: "Comprobando…", home: "← Inicio" }
   };
-  var lang = "ru"; try { var l = localStorage.getItem("granite.lang"); if (T[l]) lang = l; } catch (e) {}
+  var lang = "en"; try { var l = localStorage.getItem("granite.lang"); if (T[l]) lang = l; } catch (e) {}
   var L = T[lang], $ = function (id) { return document.getElementById(id); };
   document.documentElement.lang = lang;
   $("rTitle").textContent = L.title; $("rNote").textContent = L.note; $("rPwL").textContent = L.pw; $("rPw2L").textContent = L.pw2;

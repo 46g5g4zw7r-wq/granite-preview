@@ -349,13 +349,13 @@
   var cancelBtn = document.getElementById("cancelBtn");
   var submitBtn = document.getElementById("submitBtn");
   var errEl = document.getElementById("err");
-  var currentLang = "ru";
+  var currentLang = "en";
   var cur = { section: null, mode: "in", email: "", pw: "" };
   function S() { return SEC[currentLang] || SEC.ru; }
   function $(id) { return document.getElementById(id); }
 
   function applyLogin(code) {
-    currentLang = LOGIN[code] ? code : "ru";
+    currentLang = LOGIN[code] ? code : "en";
     var L = LOGIN[currentLang], T = S();
     $("goOffice").textContent = T.office; $("goAdmin").textContent = T.admin; $("goShop").textContent = T.shop;
     var company = getCompany();
@@ -522,7 +522,7 @@
   }
 
   function setLang(code) {
-    if (!DICT[code]) code = "ru";
+    if (!DICT[code]) code = "en";
     document.documentElement.lang = code;
     renderTitle(DICT[code].title);
     tagEl.textContent = DICT[code].tag;
@@ -552,7 +552,7 @@
 
   var saved = null;
   try { saved = localStorage.getItem("granite.lang"); } catch (e) { saved = null; }
-  setLang(saved || "ru");
+  setLang(saved || "en");
 
   /* Название компании, заданное в админке (тот же браузер) */
   function getCompany() {

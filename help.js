@@ -146,7 +146,7 @@
            "Los números S-… salen del contador común, sin repetidos. Imprima al 100 %.", "Al escanear, todo se rellena en la aplicación."]
     }
   };
-  function lang() { try { return localStorage.getItem("granite.lang") || "ru"; } catch (e) { return "ru"; } }
+  function lang() { try { return localStorage.getItem("granite.lang") || "en"; } catch (e) { return "en"; } }
   // <details> с подсказкой; open — раскрыта (первый раз на этой вкладке)
   function box(key, lg, id) {
     lg = lg || lang();

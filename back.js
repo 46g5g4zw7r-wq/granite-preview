@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var WORD = { ru: "Назад", fr: "Retour", en: "Back", es: "Volver" };
-  function lang() { try { return localStorage.getItem("granite.lang") || "ru"; } catch (e) { return "ru"; } }
+  function lang() { try { return localStorage.getItem("granite.lang") || "en"; } catch (e) { return "en"; } }
   function target() {
     // пришли из приложения в этой вкладке — туда же (админ мог открыть Офис или Цех)
     try {

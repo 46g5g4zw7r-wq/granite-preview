@@ -36,7 +36,7 @@
           "El administrador ve quién hizo cada etapa y cuánto tardó."] }
   };
   var LOG_KEY = "granite.log";
-  var lang = "ru";
+  var lang = "en";
   try { var sl = localStorage.getItem("granite.lang"); if (DICT[sl]) lang = sl; } catch (e) {}
   var ses = window.SlabAuth && window.SlabAuth.session();
   if (!ses) { location.replace("index.html"); return; }

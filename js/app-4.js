@@ -1779,29 +1779,29 @@
           addBtn: "Добавить сотрудника", del: "Удалить", reset: "Сбросить пароль", resetLabel: "Новый временный пароль для {n} (от 8 символов)", resetMsg: "Новый временный пароль для {n} сохранён. Передайте его сотруднику: при входе он придумает свой.", resetOk: "Сохранить", empty: "Пока никого. Добавьте сотрудника: он войдёт по логину и временному паролю и сразу придумает свой.",
           eEmail: "Логин: латинские буквы, цифры, точка — от 2 символов.", eExists: "Такой логин уже занят. Добавьте цифру, например ivan2.", eShort: "Временный пароль — не меньше 8 символов.", eName: "Введите имя.", added: "Добавлен: {n}. Передайте ему логин и временный пароль.",
           proto: "Сотрудники входят с любого телефона или компьютера: логин и временный пароль, при первом входе они задают свой. Логин подставляется из имени — можно поправить.", eNet: "Нет связи с сервером. Попробуйте ещё раз.",
-          trial: "Пробный период: осталось {d} дн.", trialEnd: "Пробный период закончился", more: "Нужно больше времени", moreTip: "Продление на месяц — после 50 кусков на складе", pay: "Оплатить",
-          payTitle: "Пробный период закончился", payText: "Данные сохранены. Чтобы снова добавлять и списывать куски, оплатите подписку.", payNote: "Прототип: настоящая оплата появится вместе с Supabase и Stripe.", close: "Закрыть", extended: "Пробный период продлён на месяц." },
+          trial: "Бесплатно: осталось {d} дн. Затем первый месяц — всего $1", trialEnd: "14 бесплатных дней закончились", more: "Нужно больше времени", moreTip: "Продление на месяц — после 50 кусков на складе", pay: "Первый месяц за $1",
+          payTitle: "14 бесплатных дней закончились", payText: "Все данные сохранены. Продолжайте работать: первый месяц — всего $1, потом обычная цена подписки.", payNote: "Онлайн-оплата скоро появится. Пока напишите в поддержку — подключим вручную.", close: "Закрыть", extended: "Пробный период продлён на месяц." },
     fr: { office: "Bureau", shop: "Atelier", admin: "Admin", scan: "📷 Scanner le QR", add: "+ Ajouter une pièce", measure: "📐 Photographier et mesurer", work: "✅ Pointage du travail",
           staffTitle: "Employés", name: "Nom", email: "Identifiant", section: "Section", position: "Poste", shift: "Équipe", tempPw: "Mot de passe temporaire (8 car. min.)",
           addBtn: "Ajouter l’employé", del: "Supprimer", reset: "Réinitialiser", resetLabel: "Nouveau mot de passe temporaire pour {n} (8 car. min.)", resetMsg: "Nouveau mot de passe temporaire pour {n} enregistré. Donnez-le à l’employé : il choisira le sien à la connexion.", resetOk: "Enregistrer", empty: "Personne pour l’instant. Ajoutez un employé : il se connecte avec son identifiant et le mot de passe temporaire, puis choisit le sien.",
           eEmail: "Identifiant : lettres latines, chiffres, point — 2 caractères min.", eExists: "Cet identifiant est déjà pris. Ajoutez un chiffre, par ex. ivan2.", eShort: "Mot de passe temporaire : 8 caractères minimum.", eName: "Saisissez le nom.", added: "Ajouté : {n}. Donnez-lui l’identifiant et le mot de passe temporaire.",
           proto: "Les employés se connectent depuis n’importe quel téléphone ou ordinateur : identifiant et mot de passe temporaire, puis le leur à la première connexion. L’identifiant est proposé à partir du nom.", eNet: "Pas de connexion au serveur. Réessayez.",
-          trial: "Période d’essai : encore {d} j.", trialEnd: "La période d’essai est terminée", more: "Besoin de plus de temps", moreTip: "Prolongation d’un mois après 50 pièces en stock", pay: "Payer",
-          payTitle: "La période d’essai est terminée", payText: "Vos données sont conservées. Pour ajouter et sortir des pièces, payez l’abonnement.", payNote: "Prototype : le vrai paiement arrivera avec Supabase et Stripe.", close: "Fermer", extended: "Période d’essai prolongée d’un mois." },
+          trial: "Gratuit : encore {d} j. Ensuite, le premier mois pour seulement 1 $", trialEnd: "Les 14 jours gratuits sont terminés", more: "Besoin de plus de temps", moreTip: "Prolongation d’un mois après 50 pièces en stock", pay: "Premier mois à 1 $",
+          payTitle: "Les 14 jours gratuits sont terminés", payText: "Toutes vos données sont conservées. Continuez : le premier mois coûte seulement 1 $, puis le prix normal de l’abonnement.", payNote: "Le paiement en ligne arrive bientôt. En attendant, écrivez au soutien — nous activerons votre compte manuellement.", close: "Fermer", extended: "Période d’essai prolongée d’un mois." },
     en: { office: "Office", shop: "Shop floor", admin: "Admin", scan: "📷 Scan QR", add: "+ Add piece", measure: "📐 Take photo and measure", work: "✅ Work check-in",
           staffTitle: "Staff", name: "Name", email: "Login", section: "Section", position: "Position", shift: "Shift", tempPw: "Temporary password (8+ characters)",
           addBtn: "Add employee", del: "Delete", reset: "Reset password", resetLabel: "New temporary password for {n} (8+ characters)", resetMsg: "New temporary password for {n} saved. Give it to the employee: they choose their own at sign-in.", resetOk: "Save", empty: "Nobody yet. Add an employee: they sign in with their login and the temporary password, then choose their own.",
           eEmail: "Login: Latin letters, digits, dot — at least 2 characters.", eExists: "This login is taken. Add a digit, e.g. ivan2.", eShort: "Temporary password: at least 8 characters.", eName: "Enter the name.", added: "Added: {n}. Give them the login and temporary password.",
           proto: "Staff sign in from any phone or computer: login and temporary password, then they set their own on first sign-in. The login is suggested from the name.", eNet: "No connection to the server. Try again.",
-          trial: "Free trial: {d} days left", trialEnd: "The free trial has ended", more: "Need more time", moreTip: "One-month extension after 50 pieces in stock", pay: "Pay",
-          payTitle: "The free trial has ended", payText: "Your data is kept. To add and take out pieces again, pay for the subscription.", payNote: "Prototype: real payment comes with Supabase and Stripe.", close: "Close", extended: "Free trial extended by one month." },
+          trial: "Free: {d} days left. Then your first month is just $1", trialEnd: "Your 14 free days are over", more: "Need more time", moreTip: "One-month extension after 50 pieces in stock", pay: "First month for $1",
+          payTitle: "Your 14 free days are over", payText: "All your data is kept. Keep going: your first month is just $1, then the regular subscription price.", payNote: "Online payment is coming soon. Until then, write to support and we will switch you on manually.", close: "Close", extended: "Free trial extended by one month." },
     es: { office: "Oficina", shop: "Taller", admin: "Admin", scan: "📷 Escanear QR", add: "+ Añadir pieza", measure: "📐 Fotografiar y medir", work: "✅ Registro de trabajo",
           staffTitle: "Empleados", name: "Nombre", email: "Usuario", section: "Sección", position: "Puesto", shift: "Turno", tempPw: "Contraseña temporal (mín. 8 caracteres)",
           addBtn: "Añadir empleado", del: "Eliminar", reset: "Restablecer", resetLabel: "Contraseña temporal nueva para {n} (mín. 8 caracteres)", resetMsg: "Contraseña temporal nueva para {n} guardada. Désela al empleado: elegirá la suya al entrar.", resetOk: "Guardar", empty: "Todavía no hay nadie. Añada un empleado: entra con su usuario y la contraseña temporal y luego elige la suya.",
           eEmail: "Usuario: letras latinas, cifras, punto — mín. 2 caracteres.", eExists: "Ese usuario ya existe. Añada una cifra, p. ej. ivan2.", eShort: "Contraseña temporal: mínimo 8 caracteres.", eName: "Introduzca el nombre.", added: "Añadido: {n}. Dele el usuario y la contraseña temporal.",
           proto: "Los empleados entran desde cualquier teléfono u ordenador: usuario y contraseña temporal, y en el primer acceso eligen la suya. El usuario se propone a partir del nombre.", eNet: "Sin conexión con el servidor. Inténtelo de nuevo.",
-          trial: "Periodo de prueba: quedan {d} días", trialEnd: "El periodo de prueba ha terminado", more: "Necesito más tiempo", moreTip: "Prórroga de un mes con 50 piezas en el almacén", pay: "Pagar",
-          payTitle: "El periodo de prueba ha terminado", payText: "Sus datos se conservan. Para volver a añadir y sacar piezas, pague la suscripción.", payNote: "Prototipo: el pago real llegará con Supabase y Stripe.", close: "Cerrar", extended: "Periodo de prueba prorrogado un mes." }
+          trial: "Gratis: quedan {d} días. Después, el primer mes por solo 1 $", trialEnd: "Terminaron sus 14 días gratis", more: "Necesito más tiempo", moreTip: "Prórroga de un mes con 50 piezas en el almacén", pay: "Primer mes por 1 $",
+          payTitle: "Terminaron sus 14 días gratis", payText: "Todos sus datos se conservan. Siga trabajando: el primer mes cuesta solo 1 $, luego el precio normal de la suscripción.", payNote: "El pago en línea llegará pronto. Mientras tanto, escriba a soporte y lo activaremos manualmente.", close: "Cerrar", extended: "Periodo de prueba prorrogado un mes." }
   };
   function ST() { return SECT_T[lang] || SECT_T.ru; }
   var staffMsg = null; // {key, n} — переводится при смене языка
@@ -1938,28 +1938,30 @@
     sup.textContent = "✉ " + sq.support + ": support@slabtrail.com"; box.appendChild(sup);
   }
 
-  // Пробный период: 30 дней с первого входа, +30 один раз, если на складе 50+ кусков (только показ)
-  var TRIAL_START = "granite.trialStart", TRIAL_EXT = "granite.trialExt", DAY = 86400000, payShown = false;
+  // Пробный период: 14 дней бесплатно с первого входа, затем первый месяц за $1 (оплата — со Stripe).
+  // Тариф компании (trial / free / paid) хранится в таблице companies, менять его может только владелец сервиса;
+  // free и paid — без пробного периода и без блокировки.
+  var TRIAL_START = "granite.trialStart", TRIAL_EXT = "granite.trialExt", TRIAL_DAYS = 14, DAY = 86400000, payShown = false;
+  function companyPlan() { try { return localStorage.getItem("granite.plan") || "trial"; } catch (e) { return "trial"; } }
   function trialDaysLeft() {
+    if (companyPlan() !== "trial") return Infinity;
     var st = 0; try { st = parseInt(localStorage.getItem(TRIAL_START), 10) || 0; } catch (e) {}
     if (!st) { st = Date.now(); try { localStorage.setItem(TRIAL_START, String(st)); } catch (e) {} }
-    var ext = false; try { ext = localStorage.getItem(TRIAL_EXT) === "1"; } catch (e) {}
-    return Math.max(0, Math.ceil((st + (ext ? 60 : 30) * DAY - Date.now()) / DAY));
+    return Math.max(0, Math.ceil((st + TRIAL_DAYS * DAY - Date.now()) / DAY));
   }
   function renderTrial() {
     var bar = document.getElementById("trialBar");
     var t = ST(), d = trialDaysLeft(), ext = false;
     document.documentElement.classList.toggle("trial-over", d <= 0); // «только просмотр» во всех разделах
     // Строка пробного периода и окно оплаты — только у админа; блокировка «только просмотр» остаётся везде
-    if (SECTION !== "admin") { bar.hidden = true; return; }
+    if (SECTION !== "admin" || d === Infinity) { bar.hidden = true; if (d === Infinity) document.getElementById("payScreen").hidden = true; return; }
     if (d <= 0 && !payShown) { payShown = true; document.getElementById("payScreen").hidden = false; }
     try { ext = localStorage.getItem(TRIAL_EXT) === "1"; } catch (e) {}
     bar.hidden = false;
     document.getElementById("trialTxt").textContent = d > 0 ? t.trial.replace("{d}", d) : t.trialEnd;
     var more = document.getElementById("trialMore");
     more.textContent = t.more; more.title = t.moreTip;
-    more.disabled = ext || ITEMS.length < 50;
-    more.hidden = ext;
+    more.hidden = true; // продление «+месяц за 50 кусков» заменено предложением «первый месяц за $1»
     document.getElementById("trialPay").textContent = t.pay;
     document.documentElement.classList.toggle("trial-over", d <= 0);
     document.getElementById("payTitle").textContent = t.payTitle;

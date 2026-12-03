@@ -44,6 +44,7 @@
         if (name === "password_changed") { d.profiles[u.id].must_change = false; save(d); return Promise.resolve(null); }
         return denied();
       },
+      companyPlan: function () { return Promise.resolve(db().companyPlan || "trial"); },
       myProfile: function (id) {
         var u = me(); if (!u || u.id !== id) return Promise.resolve(null);
         var pr = db().profiles[id] || null, ms = 0;

@@ -118,6 +118,8 @@
       },
       rpc: function (name, args) { return sb.rpc(name, args || {}).then(ok); },
       myProfile: function (id) { return sb.from("profiles").select("*").eq("id", id).maybeSingle().then(ok); },
+      // Тариф компании (trial / free / paid): только чтение, меняет владелец сервиса в базе
+      companyPlan: function (id) { return sb.from("companies").select("plan").eq("id", id).maybeSingle().then(ok).then(function (r) { return (r && r.plan) || "trial"; }); },
       profiles: function () { return sb.from("profiles").select("*").then(ok); },
       pullItems: function () { return sb.from("items").select("code,data,deleted").then(ok); },
       pullLogs: function (key) {
@@ -411,6 +413,10 @@
     }).then(function (p) {
       if (!p) throw new Error("no profile");
       profile = p;
+      // Тариф — локальная копия для показа; не вышло (нет колонки, нет сети) — остаётся прошлое значение
+      if (p.company_id && b.companyPlan) b.companyPlan(p.company_id).then(function (pl) {
+        if (lsGet("granite.plan") !== pl) { lsPut("granite.plan", pl); emit({ plan: true }); }
+      }, function () {});
       var first = !lsGet(SNAP_KEY);
       install();
       ready = true;

@@ -41,7 +41,7 @@
       mmLabel: "Lado del cuadrado negro con regla, mm", mmSave: "Guardar", mmOk: "Guardado: {mm} mm. La aplicación usará esta medida.", mmBad: "Introduzca un número de 20 a 400.",
       print: "Imprimir", foot: "Solo se imprime el marcador. Los botones y el campo de medida no salen en la hoja." }
   };
-  var lang = "ru";
+  var lang = "en";
   try { var s = localStorage.getItem("granite.lang"); if (T[s]) lang = s; } catch (e) {}
   function render() {
     var t = T[lang];
