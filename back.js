@@ -19,9 +19,7 @@
     var a = document.createElement("a");
     a.id = "backBtn"; a.className = "backbtn"; a.href = target();
     a.textContent = "← " + (WORD[lang()] || WORD.ru);
-    var st = document.createElement("style");
-    st.textContent = ".backbtn{display:inline-block;margin:0 0 12px;padding:8px 14px;border:1px solid #cfc8bb;border-radius:999px;color:#5a4a2a;text-decoration:none;font-weight:600;background:#fff}" +
-      ".backbtn:hover{border-color:#a8873e}@media print{.backbtn{display:none!important}}";
+    var st = document.createElement("link"); st.rel = "stylesheet"; st.href = "css/back.css";
     document.head.appendChild(st);
     var wrap = document.querySelector(".wrap") || document.body;
     wrap.insertBefore(a, wrap.firstChild);

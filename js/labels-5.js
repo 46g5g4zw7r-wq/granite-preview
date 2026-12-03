@@ -2,11 +2,11 @@
   var $ = function (id) { return document.getElementById(id); };
   var sheet = $("sheet"), err = $("err");
   var modeSel = $("mode");
-  var pageStyle = document.createElement("style");
-  document.head.appendChild(pageStyle);
+  function pageLink(href) { var k = document.createElement("link"); k.rel = "stylesheet"; k.href = href; document.head.appendChild(k); return k; }
+  var pageSheet = pageLink("css/page-sheet.css"), pageLabel = pageLink("css/page-label.css");
   function applyMode(m) {
     sheet.className = m;
-    pageStyle.textContent = m === "sheet" ? "@page { size: A4; margin: 5mm; }" : "@page { size: 20mm 60mm; margin: 0; }";
+    pageSheet.media = m === "sheet" ? "all" : "not all"; pageLabel.media = m === "sheet" ? "not all" : "all";
     try { localStorage.setItem("granite.printMode", m); } catch (e) {}
   }
   var savedMode = null;

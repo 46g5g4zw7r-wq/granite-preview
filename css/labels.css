@@ -1,0 +1,36 @@
+  body { margin:0; font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; background:#f4f1ea; color:#1d1d1f; }
+  .wrap { max-width:760px; margin:0 auto; padding:20px 16px 40px; }
+  h1 { font-size:1.3rem; margin:0 0 6px; }
+  .note { font-size:.9rem; color:#555; margin:0 0 16px; line-height:1.5; }
+  form { display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; background:#fff; border:1px solid #ddd; border-radius:14px; padding:16px; }
+  form label { display:flex; flex-direction:column; gap:4px; font-size:.85rem; font-weight:600; }
+  form label.full { grid-column:1 / -1; }
+  form .hint { font-weight:400; font-size:12px; color:#7a6f5f; }
+  input { font:inherit; font-size:1rem; padding:9px 10px; border:1px solid #bbb; border-radius:10px; }
+  .btns { grid-column:1 / -1; display:flex; gap:10px; flex-wrap:wrap; }
+  button { font:inherit; font-weight:700; padding:11px 18px; border-radius:12px; border:1px solid #8a6a2e; background:linear-gradient(180deg,#b38d4f,#8a6a2e); color:#fff; cursor:pointer; }
+  button.secondary { background:#fff; color:#8a6a2e; }
+  .err { color:#b3261e; font-size:.9rem; grid-column:1 / -1; min-height:1em; }
+  #sheet { margin-top:18px; display:flex; flex-wrap:wrap; gap:12px; }
+  .label { width:20mm; height:60mm; background:#fff; border:1px dashed #bbb; box-sizing:border-box; padding:.8mm; display:flex; flex-direction:column; align-items:center; overflow:hidden; }
+  /* 17 mm QR inside 18.4 mm of usable width: the QR image already has its own white quiet zone */
+  .label .qr { width:17mm; height:17mm; flex:0 0 auto; }
+  .label .qr img { width:17mm; height:17mm; display:block; }
+  .label .code { font-weight:800; font-size:3.8mm; margin-top:.8mm; letter-spacing:.2mm; }
+  .label .txt { font-size:2.7mm; line-height:1.2; text-align:center; word-break:break-word; margin-top:.6mm; }
+  #sheet.sheet { display:grid; grid-template-columns:repeat(10, 20mm); gap:0; }
+  #sheet.sheet .label { border:1px dashed #ccc; }
+  @media print {
+    body { background:#fff; }
+    .wrap > *:not(#sheet) { display:none !important; }
+    .wrap { padding:0; max-width:none; }
+    #sheet { margin:0; }
+    #sheet.roll { display:block; gap:0; }
+    #sheet.roll .label { border:0; page-break-after:always; break-after:page; }
+    #sheet.roll .label:last-child { page-break-after:auto; break-after:auto; }
+    #sheet.sheet { display:grid; grid-template-columns:repeat(10, 20mm); gap:0; }
+    #sheet.sheet .label { border:0; break-inside:avoid; }
+  }
+details.help{background:#fff;border:1px solid #e3ddd0;border-radius:14px;padding:10px 14px;font-size:.9rem;color:#5b5446;margin:0 0 14px}
+details.help summary{cursor:pointer;font-weight:700;color:#8a6a2e}
+@media print{details.help{display:none!important}}

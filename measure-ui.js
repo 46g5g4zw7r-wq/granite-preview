@@ -57,23 +57,7 @@
 
   function build() {
     if (ui) return ui;
-    var css = el("style", {}, document.head);
-    css.textContent =
-      "#msr{position:fixed;inset:0;z-index:200;background:#111317;color:#f1ece2;display:flex;flex-direction:column;font:15px/1.4 Inter,system-ui,sans-serif}" +
-      "#msr[hidden]{display:none}#msr header{display:flex;align-items:center;gap:12px;padding:10px 14px;background:#1b1d22;flex-wrap:wrap}" +
-      "#msr h2{margin:0;font-size:1.05rem;flex:1;color:#f1ece2}#msr .stage{flex:1;position:relative;overflow:hidden;touch-action:none}" +
-      "#msrCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}" +
-      "#msr .bar{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px;background:#1b1d22;align-items:center}" +
-      "#msr .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px 14px;background:#16181c}" +
-      "#msr .nums div{background:#22252b;border-radius:10px;padding:8px 10px}#msr .nums small{display:block;color:#b9b2a5;font-size:.75rem}" +
-      "#msr .nums b{font-size:1.05rem}#msr button{font:inherit;border-radius:10px;border:1px solid #4a4d55;background:#2a2d33;color:#f1ece2;padding:9px 14px;cursor:pointer}" +
-      "#msr button.gold{background:linear-gradient(180deg,#d9b276,#a87f3a);border-color:#8a6a2e;color:#fff;font-weight:700}#msr button:disabled{opacity:.45;cursor:not-allowed}" +
-      "#msr .grow{flex:1}#msrMsg{padding:8px 14px;color:#f3dca8;min-height:1.2em}#msrMsg.err{color:#ff9d8f}#msrWarn{padding:0 14px 8px;color:#ff9d8f}#msrWarn[hidden]{display:none}" +
-      "#msrMmAsk{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#22252b;border:1px solid #e2b866;border-radius:14px;padding:16px;max-width:340px;width:90%;display:grid;gap:10px;z-index:2}" +
-      "#msrMmAsk[hidden]{display:none}#msrMmAsk input{font:inherit;padding:10px;border-radius:10px;border:1px solid #4a4d55;background:#111317;color:#fff}" +
-      "#msr .mlang{display:flex;gap:4px}#msr .mlang button{padding:5px 9px;font-size:.78rem;font-weight:700}#msr .mlang button.on{background:#a87f3a;border-color:#8a6a2e}" +
-      "#msrMmEdit{background:none!important;border:0!important;color:#e2b866!important;text-decoration:underline;padding:4px!important}" +
-      "@media (max-width:640px){#msr .nums{gap:6px;padding:6px 10px}#msr .nums div{padding:6px 8px}#msr .nums small{font-size:.68rem}#msr .nums b{font-size:.92rem}#msr .bar{gap:6px;padding:8px 10px}#msr .bar button{padding:8px 10px}}";
+    if (!document.querySelector('link[href="css/measure.css"]')) el("link", { rel: "stylesheet", href: "css/measure.css" }, document.head);
     var root = el("section", { id: "msr", hidden: "", role: "dialog", "aria-modal": "true", translate: "no", "class": "notranslate" }, document.body);
     var head = el("header", {}, root);
     el("h2", { id: "msrTitle" }, head);
@@ -96,11 +80,11 @@
     var stage = el("div", { "class": "stage" }, root);
     var canvas = el("canvas", { id: "msrCanvas" }, stage);
     var ask = el("div", { id: "msrMmAsk", hidden: "" }, stage);
-    el("p", { id: "msrMmText", style: "margin:0" }, ask);
-    var lab = el("label", { style: "display:grid;gap:6px" }, ask);
+    el("p", { id: "msrMmText" }, ask);
+    var lab = el("label", { id: "msrMmLab" }, ask);
     el("span", { id: "msrMmLabel" }, lab);
     el("input", { id: "msrMm", type: "text", inputmode: "decimal", autocomplete: "off" }, lab);
-    el("p", { id: "msrMmErr", style: "margin:0;color:#ff9d8f;min-height:1em" }, ask);
+    el("p", { id: "msrMmErr" }, ask);
     el("button", { id: "msrMmOk", type: "button", "class": "gold" }, ask);
     var nums = el("div", { "class": "nums" }, root);
     [["msrDimL", "msrDim"], ["msrAreaL", "msrArea"], ["msrInnerL", "msrInner"]].forEach(function (p) {

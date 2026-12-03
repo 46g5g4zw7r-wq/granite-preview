@@ -95,6 +95,9 @@
   Array.prototype.slice.call(space.querySelectorAll(".float")).forEach(function (el) {
     var back = el.querySelector(".face.back");
     var front = el.querySelector(".face.front");
+    // Картинка задана классом bg-sN (без style-атрибута в разметке); дальше скрипт работает со style
+    var bg = /\bbg-(s\d+)\b/.exec(front.className);
+    if (bg && !front.style.backgroundImage) front.style.backgroundImage = "url(img/" + bg[1] + ".jpg)";
     back.style.backgroundImage = pickOther([front.style.backgroundImage]);
     makePlate(el, newParams());
   });
