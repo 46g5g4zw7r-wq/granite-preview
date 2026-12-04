@@ -295,6 +295,12 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
     await signIn("#goAdmin", "andrey_sazonov@icloud.com", "adminpass1");
     await p.waitForURL(/app\.html\?s=admin/, { timeout: 15000 }); await p.waitForSelector("#companyBox input", { timeout: 5000 });
     assert.strictEqual(await p.inputValue("#companyBox input"), "Stone Works");
+    // чужое устройство без кода компании (не сканировало QR): название фабрики не показываем
+    await p.evaluate(function () { Storage.prototype.removeItem.call(localStorage, "granite.company"); localStorage.removeItem("granite.co"); });
+    await home("ru"); await p.waitForTimeout(500);
+    assert.ok(!(await p.isVisible("#companyTitle")), "company name shown to a stranger without a company code");
+    await signIn("#goAdmin", "andrey_sazonov@icloud.com", "adminpass1");
+    await p.waitForURL(/app\.html\?s=admin/, { timeout: 15000 }); await p.waitForSelector("#companyBox input", { timeout: 5000 });
     await p.fill("#companyBox input", ""); await p.click("#companyBox button"); await p.waitForTimeout(800);
     await home("ru"); await p.waitForTimeout(500);
     assert.ok(!(await p.isVisible("#companyTitle")), "cleared name still shown");
@@ -326,7 +332,8 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
     await home("ru"); await signIn("#goAdmin", "andrey_sazonov@icloud.com", "adminpass1");
     await p.waitForURL(/app\.html\?s=admin/, { timeout: 15000 }); await p.waitForSelector("#staffForm", { timeout: 5000 });
     assert.strictEqual(await p.locator("#siteQr").count(), 1, "no site QR block");
-    assert.strictEqual(await p.getAttribute("#siteQr", "data-url"), "https://slabtrail.com/");
+    await p.waitForFunction(function () { return localStorage.getItem("granite.co") === "main"; }, null, { timeout: 5000 }).catch(function () {});
+    assert.strictEqual(await p.getAttribute("#siteQr", "data-url"), "https://slabtrail.com/?c=main", await p.evaluate(function () { var d = JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); return "co=" + localStorage.getItem("granite.co") + " profiles=" + JSON.stringify(Object.keys(d.profiles).map(function (k) { return [d.profiles[k].email, d.profiles[k].company_id]; })); }));
     await p.waitForFunction(function () { var q = document.querySelector("#siteQr .qrimg"); return q && q.querySelector("img[src^='data:'], canvas"); }, null, { timeout: 5000 });
     assert.strictEqual(await p.locator("#view .qrimg").count(), 1, "QR must be one, not per employee");
     assert.ok(/slabtrail\.com/.test(await p.textContent("#siteQr")), "no address under QR");

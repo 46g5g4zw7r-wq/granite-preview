@@ -426,7 +426,7 @@
       if (!p) throw new Error("no profile");
       profile = p;
       // Тариф — локальная копия для показа; не вышло (нет колонки, нет сети) — остаётся прошлое значение
-      if (p.company_id && b.companyInfo) b.companyInfo(p.company_id).then(function (c) {
+      if (b.companyInfo) b.companyInfo(p.company_id || null).then(function (c) {
         c = c || {};
         var pl = c.plan || "trial", ts = c.trial_start ? String(Date.parse(c.trial_start) || "") : "", changed = false;
         if (lsGet("granite.plan") !== pl) { lsPut("granite.plan", pl); changed = true; }

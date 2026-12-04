@@ -1843,7 +1843,7 @@
     var q = SITE_QR_T[lang] || SITE_QR_T.ru;
     // В QR зашит код компании: сотрудник сканирует — телефон запоминает компанию, вводить код не надо
     var code = window.SlabAuth && window.SlabAuth.companyCode ? window.SlabAuth.companyCode() : "";
-    var url = code && code !== "main" ? SITE_URL.replace(/\/$/, "") + "/?c=" + code : SITE_URL;
+    var url = code ? SITE_URL.replace(/\/$/, "") + "/?c=" + code : SITE_URL;
     var wrap = document.createElement("div"); wrap.id = "siteQr"; wrap.className = "siteqr"; wrap.setAttribute("data-url", url);
     var img = document.createElement("div"); img.className = "qrimg";
     try { new QRCode(img, { text: url, width: 160, height: 160, correctLevel: QRCode.CorrectLevel.M }); } catch (e) {}

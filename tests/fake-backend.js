@@ -139,7 +139,7 @@
           if (String(body.password).length < 8) return Promise.resolve({ error: "short" });
           var id = "u" + Date.now();
           d.users[OWNER] = { id: id, email: OWNER, pw: body.password };
-          d.profiles[id] = { id: id, email: OWNER, name: "", position: "", shift: "", section: "admin", must_change: false, created_at: new Date().toISOString() };
+          d.profiles[id] = { id: id, email: OWNER, name: "", position: "", shift: "", section: "admin", must_change: false, created_at: new Date().toISOString(), company_id: "co-main" };
           if (d.kv["granite.trialStart"] === undefined) d.kv["granite.trialStart"] = String(Date.now());
           save(d); return Promise.resolve({ ok: true });
         }

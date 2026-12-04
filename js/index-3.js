@@ -621,8 +621,10 @@
   showCompany(getCompany());
   // Свежее название с сервера — одинаковое на всех телефонах и компьютерах
   var cloudB = window.SlabCloud && window.SlabCloud.backend();
+  // Название показываем только устройствам своей компании (код из QR-кода входа или из входа админа);
+  // посторонний посетитель видит просто SlabTrail
   var coArg = window.SlabAuth && window.SlabAuth.companyCode && window.SlabAuth.companyCode();
-  if (cloudB) cloudB.rpc("company_name", coArg && coArg !== "main" ? { p_code: coArg } : {}).then(function (name) {
+  if (cloudB && coArg) cloudB.rpc("company_name", { p_code: coArg }).then(function (name) {
     name = name ? String(name).trim() : "";
     try { if (name) Storage.prototype.setItem.call(localStorage, "granite.company", name); else Storage.prototype.removeItem.call(localStorage, "granite.company"); } catch (e) {}
     showCompany(name);
