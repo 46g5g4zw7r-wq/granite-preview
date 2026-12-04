@@ -261,3 +261,7 @@ html[data-theme="dark"] .about-end{background:linear-gradient(180deg,#2a2419,#1f
   .secnav{margin-left:0}
 }
 .about-custom{margin-top:16px}
+.officebar{display:none}
+html.sec-office .officebar{display:grid;gap:6px;margin:6px 0 14px}
+html.sec-office .officebar.off{display:none}
+.officebar .shopbtn{min-height:64px}

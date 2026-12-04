@@ -170,6 +170,7 @@
       tabs.appendChild(ab);
     }
     sectionLabels();
+    officeBarLabels();
 
     var inStock = ITEMS.filter(function (x) { return x.st !== "job" && x.st !== "brak" && x.st !== "sold"; });
     var low = inStock.filter(function (x) { return x.resv; }).length;
@@ -385,6 +386,19 @@
     var locale = lang === "ru" ? "ru-RU" : lang === "fr" ? "fr-CA" : lang === "es" ? "es-ES" : "en-CA";
     try { return new Date(iso).toLocaleString(locale, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; }
   }
+  // Офис: большая кнопка загрузки из Moraware прямо на главной (вкладка «Остатки»)
+  function officeBarLabels() {
+    var JT = JI_T[lang] || JI_T.ru, b = document.getElementById("officeImport"), n = document.getElementById("officeImportNote");
+    if (!b) return;
+    b.textContent = "📥 " + JT.btn;
+    var cur = importedJobs();
+    n.textContent = cur.jobs.length ? JT.last.replace("{n}", cur.jobs.length).replace("{d}", jobDate(cur.at)).replace("{f}", cur.by ? " · " + JT.by + " " + cur.by : "") : "";
+  }
+  document.getElementById("officeImport").addEventListener("click", function () {
+    setTab(3); // «Заказы»: там выбор колонок и подтверждение
+    var f = document.getElementById("jobFile");
+    if (f) { f.value = ""; f.click(); }
+  });
   function jobImportPanel() {
     var JT = JI_T[lang] || JI_T.ru, SJ = window.SlabJobs;
     var wrap = document.createElement("section"); wrap.className = "job-import"; wrap.id = "jobImport";
@@ -1109,7 +1123,8 @@
   var stockEls = [document.querySelector(".kpis"), document.querySelector(".toolbar"),
                   document.getElementById("grid"), document.getElementById("sample"),
                   document.getElementById("found"), document.getElementById("measure"),
-                  document.getElementById("segRow"), document.getElementById("stockHelp")];
+                  document.getElementById("segRow"), document.getElementById("stockHelp"),
+                  document.getElementById("officeBar")];
   var ROLES = {
     ru: { admin: "Администратор", staff: "Производство" },
     fr: { admin: "Administrateur", staff: "Production" },

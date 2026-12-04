@@ -212,6 +212,20 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
       assert.strictEqual(await p.$("#tabAbout"), null, "office sees the About tab");
     });
 
+    await step("office home: big Moraware import button; it opens Orders and the file picker", async function () {
+      await p.goto(B + "app.html?s=office"); await p.waitForTimeout(500);
+      await p.click('.lang button[data-lang="en"]');
+      assert.ok(await p.isVisible("#officeImport"), "no import button on the office home");
+      assert.ok(/Moraware/.test(await p.textContent("#officeImport")), await p.textContent("#officeImport"));
+      var fc = p.waitForEvent("filechooser", { timeout: 5000 });
+      await p.click("#officeImport");
+      await fc;
+      assert.ok(await p.isVisible("#jobImport"), "Orders import panel not shown");
+      assert.ok(!(await p.isVisible("#officeImport")), "home button still visible on the Orders tab");
+      await p.goto(B + "app.html?s=shop"); await p.waitForTimeout(400);
+      assert.ok(!(await p.isVisible("#officeImport")), "shop floor sees the import button");
+    });
+
     await step("company on a free (house) plan: no trial bar, no lock even after the trial dates", async function () {
       await p.evaluate(function () {
         var d = JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); d.companyPlan = "free"; Object.keys(d.profiles).forEach(function (k) { d.profiles[k].company_id = "co-1"; });
