@@ -2,3 +2,4 @@
 exclude:
   - tests
   - make_photo.py
+  - stamp.py
