@@ -52,7 +52,7 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
     });
     await p.goto("http://localhost:8768/app.html?s=office"); await p.waitForTimeout(500);
     var libs = await p.evaluate(function () {
-      return [typeof window.jsQR, !!(window.ZXing && window.ZXing.BrowserMultiFormatReader), !!(window.QRCode && window.QRCode.CorrectLevel)];
+      return [typeof window.jsQR, !!(window.ZXing && window.ZXing.BrowserMultiFormatReader), !!(window.QRCode && window.QRCode.toCanvas)];
     });
     assert.deepStrictEqual(libs, ["function", true, true], "libs " + JSON.stringify(libs));
     assert.deepStrictEqual(bad, []);

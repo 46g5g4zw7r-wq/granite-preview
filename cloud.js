@@ -11,7 +11,7 @@
   };
   var ITEM_KEY = "granite.items";
   var LOG_KEYS = ["granite.pieceLog", "granite.log"];
-  var DOC_KEYS = ["granite.edits", "granite.company", "granite.trialStart", "granite.trialExt", "granite.perms", "granite.jobs"];
+  var DOC_KEYS = ["granite.edits", "granite.company", "granite.trialStart", "granite.perms", "granite.jobs"];
   var STAFF_KEY = "granite.staff", SNAP_KEY = "granite.syncSnap", BLOCK_KEY = "granite.seqBlock", SES_KEY = "granite.session";
   var LOG_PAGE = 1000; // журналы в облаке — полная история, читаем страницами, ничего не режем
 

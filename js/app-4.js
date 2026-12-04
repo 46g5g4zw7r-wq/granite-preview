@@ -529,6 +529,13 @@
   }
 
   // Фото куска: только наши картинки (снимок, локальный файл, подписанная ссылка хранилища); всё прочее не выводим
+  // QR-код в контейнер: одна библиотека на весь сайт (vendor/qrcode.min.js, как на странице наклеек)
+  function qrInto(box, text, size) {
+    if (!window.QRCode || !window.QRCode.toCanvas) return;
+    var cv = document.createElement("canvas");
+    box.appendChild(cv);
+    try { window.QRCode.toCanvas(cv, String(text), { width: size, margin: 1, errorCorrectionLevel: "M" }, function () {}); } catch (e) {}
+  }
   function safeImg(u) {
     u = String(u || "");
     if (/^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(u)) return u;
@@ -582,7 +589,7 @@
         qbox.className = "qr";
         var acts = c.querySelector(".actions");
         acts.parentNode.insertBefore(qbox, acts);
-        new QRCode(qbox, { text: x.code, width: 76, height: 76, correctLevel: QRCode.CorrectLevel.M });
+        qrInto(qbox, x.code, 76);
         var qcap = document.createElement("p");
         qcap.className = "meta";
         qcap.textContent = x.code;
@@ -1846,7 +1853,7 @@
     var url = code ? SITE_URL.replace(/\/$/, "") + "/?c=" + code : SITE_URL;
     var wrap = document.createElement("div"); wrap.id = "siteQr"; wrap.className = "siteqr"; wrap.setAttribute("data-url", url);
     var img = document.createElement("div"); img.className = "qrimg";
-    try { new QRCode(img, { text: url, width: 160, height: 160, correctLevel: QRCode.CorrectLevel.M }); } catch (e) {}
+    qrInto(img, url, 160);
     var txt = document.createElement("div"); txt.className = "siteqr-txt";
     var h = document.createElement("strong"); h.textContent = q.title; txt.appendChild(h);
     var p = document.createElement("p"); p.textContent = q.text; txt.appendChild(p);
