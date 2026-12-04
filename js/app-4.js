@@ -1859,7 +1859,7 @@
     if (window.SlabHelp) box.appendChild(window.SlabHelp.box("staff", lang));
     box.appendChild(siteQrBlock());
     var list = A.staff();
-    var tbl = document.createElement("div"); tbl.className = "tbl";
+    var tbl = document.createElement("div"); tbl.className = "tbl staff-tbl";
     var cols = [t.name, t.email, t.section, t.position, t.shift];
     var head = document.createElement("div"); head.className = "tbl-row head";
     head.style.gridTemplateColumns = "repeat(5, minmax(0, 1fr)) auto";
@@ -1867,7 +1867,12 @@
     tbl.appendChild(head);
     list.forEach(function (p) {
       var r = document.createElement("div"); r.className = "tbl-row"; r.style.gridTemplateColumns = head.style.gridTemplateColumns;
-      [p.name, A.displayLogin(p.email), t[p.section], p.position, p.shift].forEach(function (v) { var d = document.createElement("div"); d.textContent = v || "—"; r.appendChild(d); });
+      [p.name, A.displayLogin(p.email), t[p.section], p.position, p.shift].forEach(function (v, ci) {
+        var d = document.createElement("div"); d.textContent = v || "—";
+        d.setAttribute("data-label", cols[ci]); // на телефоне строка — карточка «подпись: значение»
+        if (ci > 2 && !v) d.className = "empty";
+        r.appendChild(d);
+      });
       var del = document.createElement("button"); del.type = "button"; del.className = "btn sm"; del.textContent = t.del;
       del.setAttribute("data-del", p.email);
       del.addEventListener("click", function () {

@@ -171,6 +171,41 @@ function dims(text) { var m = /([\d.]+)\s*×\s*([\d.]+)/.exec(text || ""); retur
     await p2.close();
   });
 
+  await step("admin on a phone, EN: section buttons on one line, staff rows do not overlap", async function () {
+    for (var vp of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
+      var c4 = await b.newContext({ viewport: vp, isMobile: true, hasTouch: true }); await c4.addInitScript({ content: FAKE });
+      var p4 = await c4.newPage();
+      await p4.goto("http://localhost:8766/print.html");
+      await p4.evaluate(function () {
+        sessionStorage.setItem("granite.session", JSON.stringify({ section: "admin", admin: true, email: "", name: "" }));
+        localStorage.setItem("granite.lang", "en");
+        var d = JSON.parse(localStorage.getItem("__fakeDB"));
+        d.profiles["u-1"] = { id: "u-1", email: "andreysazonov@mail.ru", name: "Andrey Sazonov", position: "Cutter", shift: "Day", section: "shop", must_change: false };
+        d.profiles["u-2"] = { id: "u-2", email: "ivanpodisher@staff.slabtrail.com", name: "Ivan Podisher", position: "", shift: "", section: "office", must_change: false };
+        localStorage.setItem("__fakeDB", JSON.stringify(d));
+      });
+      await p4.goto("http://localhost:8766/app.html?s=admin"); await p4.waitForTimeout(500);
+      await p4.click("#tabs .tab:nth-child(5)"); await p4.waitForTimeout(300);
+      var r = await p4.evaluate(function () {
+        function boxes(el) { return Array.prototype.filter.call(el.children, function (c) { var b = c.getBoundingClientRect(); return b.width > 0 && b.height > 0; }).map(function (c) { return c.getBoundingClientRect(); }); }
+        function hit(a, b2) { return a.left < b2.right - 1 && b2.left < a.right - 1 && a.top < b2.bottom - 1 && b2.top < a.bottom - 1; }
+        var bad = [];
+        document.querySelectorAll(".staff-tbl .tbl-row").forEach(function (row, ri) {
+          var bs = boxes(row);
+          for (var i = 0; i < bs.length; i++) for (var j = i + 1; j < bs.length; j++) if (hit(bs[i], bs[j])) bad.push(ri + ":" + i + "x" + j);
+        });
+        var tall = Array.prototype.map.call(document.querySelectorAll("#secNav a"), function (a) { return a.getClientRects().length; }).filter(function (n) { return n > 1; }).length;
+        var navH = Array.prototype.map.call(document.querySelectorAll("#secNav a"), function (a) { return Math.round(a.getBoundingClientRect().height); });
+        return { rows: document.querySelectorAll(".staff-tbl .tbl-row").length, bad: bad, navH: navH, wide: document.documentElement.scrollWidth - window.innerWidth };
+      });
+      await c4.close();
+      assert.ok(r.rows >= 2, "no staff rows: " + JSON.stringify(r));
+      assert.deepStrictEqual(r.bad, [], vp.width + ": overlapping cells " + JSON.stringify(r));
+      assert.ok(Math.max.apply(null, r.navH) < 34, vp.width + ": section button wraps " + JSON.stringify(r.navH));
+      assert.ok(r.wide <= 1, vp.width + ": page wider than screen by " + r.wide);
+    }
+  });
+
   await step("home on a phone: no Support button (it lives on the admin page), play hint stays on screen", async function () {
     for (var vp of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
       var c3 = await b.newContext({ viewport: vp, isMobile: true, hasTouch: true }); await c3.addInitScript({ content: FAKE });

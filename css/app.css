@@ -111,7 +111,7 @@ html.no-stock #segRow,html.no-stock #grid,html.no-stock .toolbar,html.no-stock #
 .staffform .mnote{grid-column:1/-1;margin:0}
 .secnav{display:inline-flex;gap:6px;margin-left:10px}
 .secnav[hidden]{display:none}
-.secnav a{font-size:.8rem;font-weight:700;color:#e2c48c;text-decoration:none;padding:4px 9px;border:1px solid rgba(226,196,140,.45);border-radius:999px}
+.secnav a{white-space:nowrap;font-size:.8rem;font-weight:700;color:#e2c48c;text-decoration:none;padding:4px 9px;border:1px solid rgba(226,196,140,.45);border-radius:999px}
 .secnav a[aria-current="page"]{background:#a87f3a;color:#fff;border-color:#8a6a2e}
 .who{font-size:.85rem;color:#d8d2c4;margin-left:10px;white-space:nowrap}
 .shopbar{display:none}
@@ -244,3 +244,19 @@ html[data-theme="dark"] .job-bar input{background:#1c1e22;color:#ece6da;border-c
 .about-end p{margin:0;line-height:1.55}
 .about-btn{text-decoration:none;font-size:1rem;padding:12px 20px}
 html[data-theme="dark"] .about-end{background:linear-gradient(180deg,#2a2419,#1f1b14);border-color:#8a6a2e}
+
+/* Шапка: кнопки разделов не переносятся по словам, при нехватке места уходят строкой ниже */
+.brand{flex-wrap:wrap;row-gap:8px}
+.secnav{flex-wrap:wrap}
+.tbl-row>div{min-width:0;overflow-wrap:anywhere}
+/* Сотрудники на телефоне: каждая строка — карточка, подписи вместо шапки */
+@media (max-width:640px){
+  .staff-tbl .tbl-row.head{display:none}
+  .staff-tbl .tbl-row{display:flex;flex-direction:column;align-items:stretch;gap:4px}
+  .staff-tbl .tbl-row>div[data-label]::before{content:attr(data-label) ": ";font-weight:600;color:var(--ink-soft)}
+  .staff-tbl .tbl-row>div[data-label]:first-child{font-weight:700;font-size:1rem}
+  .staff-tbl .tbl-row>div[data-label]:first-child::before{content:none}
+  .staff-tbl .tbl-row>div.empty{display:none}
+  .staff-tbl .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+  .secnav{margin-left:0}
+}
