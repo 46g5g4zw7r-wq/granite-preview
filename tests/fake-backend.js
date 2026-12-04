@@ -21,9 +21,15 @@
       signIn: function (email, pw, captcha) {
         var dc = db(); dc.captchas = dc.captchas || []; dc.captchas.push(captcha || null); save(dc);
         var d = db(), u = d.users[String(email).toLowerCase()];
-        if (!u || u.pw !== pw) return Promise.resolve(null);
+        if (!u || u.pw !== pw || u.confirmed === false) return Promise.resolve(null); // как Supabase: без подтверждения письма вход закрыт
         rawSet.call(localStorage, "__fakeUser", JSON.stringify({ id: u.id, email: u.email }));
-        return Promise.resolve({ id: u.id, email: u.email });
+        return Promise.resolve({ id: u.id, email: u.email, user_metadata: u.meta || {} });
+      },
+      signUp: function (email, pw, meta, redirectTo, captcha) {
+        var d = db(), e = String(email).toLowerCase();
+        d.signups = d.signups || []; d.signups.push({ email: e, meta: meta, redirectTo: redirectTo, captcha: captcha || null });
+        if (!d.users[e]) d.users[e] = { id: "s" + Date.now(), email: e, pw: pw, meta: meta || {}, confirmed: false };
+        save(d); return Promise.resolve({ ok: true });
       },
       signOut: function () { localStorage.removeItem("__fakeUser"); return Promise.resolve(); },
       user: function () { return Promise.resolve(me()); },
@@ -38,6 +44,18 @@
         var d = db(), u = me();
         if (name === "admin_exists") return Promise.resolve(Object.keys(d.profiles).some(function (k) { return d.profiles[k].section === "admin"; }));
         if (name === "company_name") { var cv = d.kv["granite.company"]; return Promise.resolve(cv == null ? null : String(cv)); }
+        if (name === "create_my_company") {
+          if (!u || d.profiles[u.id]) return denied();
+          var cu = d.users[u.email]; if (!cu || cu.confirmed === false) return denied();
+          var nm = String(args.p_name || "").trim(); if (nm.length < 2) return denied();
+          var base = nm.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 16) || "co", code = base, n = 0;
+          d.companies = d.companies || {};
+          while (d.companies[code] || code === "main") { n++; code = base + n; }
+          var cid = "co-" + code;
+          d.companies[code] = { id: cid, code: code, name: nm, plan: "trial", trial_start: new Date().toISOString() };
+          d.profiles[u.id] = { id: u.id, email: u.email, name: "", position: "", shift: "", section: "admin", must_change: false, company_id: cid };
+          save(d); return Promise.resolve(code);
+        }
         if (!section()) return denied();
         if (name === "reserve_codes") { var r = []; for (var i = 0; i < args.n; i++) r.push(++d.seq); save(d); return Promise.resolve(r); }
         if (name === "bump_codes") { d.seq = Math.max(d.seq, args.n); save(d); return Promise.resolve(null); }
@@ -45,6 +63,12 @@
         return denied();
       },
       companyPlan: function () { return Promise.resolve(db().companyPlan || "trial"); },
+      companyInfo: function (id) {
+        var d = db(), cs = d.companies || {}, hit = null;
+        Object.keys(cs).forEach(function (k) { if (cs[k].id === id) hit = cs[k]; });
+        return Promise.resolve(hit ? { plan: d.companyPlan || hit.plan, code: hit.code, trial_start: hit.trial_start }
+                                   : { plan: d.companyPlan || "trial", code: "main", trial_start: d.trialStartIso || null });
+      },
       myProfile: function (id) {
         var u = me(); if (!u || u.id !== id) return Promise.resolve(null);
         var pr = db().profiles[id] || null, ms = 0;
@@ -125,10 +149,15 @@
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return Promise.resolve({ error: "email" });
           if (String(body.tempPw || "").length < 8) return Promise.resolve({ error: "short" });
           if (d.users[email]) return Promise.resolve({ error: "exists" });
+          // Как функция staff: внутренний адрес сотрудника — только в домене компании админа
+          var acid = d.profiles[u.id].company_id, acode = "main";
+          Object.keys(d.companies || {}).forEach(function (k) { if (d.companies[k].id === acid) acode = k; });
+          var suf = acode === "main" ? "@staff.slabwise.ca" : "@" + acode + ".staff.slabwise.ca";
+          if (/staff\.slabwise\.ca$/.test(email) && email.slice(-suf.length) !== suf) return Promise.resolve({ error: "email" });
           var nid = "u" + Date.now() + Math.random().toString(16).slice(2, 6);
           d.users[email] = { id: nid, email: email, pw: body.tempPw };
           d.profiles[nid] = { id: nid, email: email, name: body.name || "", position: body.position || "", shift: body.shift || "",
-            section: body.section === "office" ? "office" : "shop", must_change: true, created_at: new Date().toISOString() };
+            section: body.section === "office" ? "office" : "shop", must_change: true, created_at: new Date().toISOString(), company_id: acid };
           save(d); return Promise.resolve({ ok: true });
         }
         var target = d.users[email];

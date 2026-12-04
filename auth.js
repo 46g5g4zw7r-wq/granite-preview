@@ -24,14 +24,27 @@
       .replace(/\s+/g, ".").replace(/[^a-z0-9._-]/g, "").replace(/\.{2,}/g, ".").replace(/^[.-]+|[.-]+$/g, "").slice(0, 30);
   }
   function loginOk(l) { return /^[a-z0-9][a-z0-9._-]{1,29}$/.test(l); }
-  // Что ввели в поле входа: e-mail (есть @) или логин сотрудника
-  function toEmail(input) {
-    var v = String(input || "").trim();
-    return v.indexOf("@") >= 0 ? normEmail(v) : toLogin(v) + "@" + STAFF_DOMAIN;
+  // Код компании на этом устройстве: приходит из QR-кода входа (?c=код) или из профиля админа.
+  // У первой компании (main) логины старые: ivan@staff.slabwise.ca; у остальных — ivan@<код>.staff.slabwise.ca
+  var CO_KEY = "granite.co", CODE_RE = /^[a-z0-9][a-z0-9-]{1,30}$/;
+  function normCode(c) { c = String(c || "").trim().toLowerCase(); return CODE_RE.test(c) ? c : ""; }
+  function companyCode() { try { return normCode(ls().getItem(CO_KEY)); } catch (e) { return ""; } }
+  function setCompanyCode(c) {
+    c = normCode(c);
+    try { if (c) ls().setItem(CO_KEY, c); else ls().removeItem(CO_KEY); } catch (e) {}
+    return c;
   }
+  function staffSuffix(code) { code = code === undefined ? companyCode() : normCode(code); return "@" + (code && code !== "main" ? code + "." : "") + STAFF_DOMAIN; }
+  // Что ввели в поле входа: e-mail (есть @) или логин сотрудника
+  function toEmail(input, code) {
+    var v = String(input || "").trim();
+    return v.indexOf("@") >= 0 ? normEmail(v) : toLogin(v) + staffSuffix(code);
+  }
+  function isStaffEmail(e) { e = normEmail(e); return e.slice(-STAFF_DOMAIN.length - 1) === "." + STAFF_DOMAIN || e.slice(-STAFF_DOMAIN.length - 1) === "@" + STAFF_DOMAIN; }
   function displayLogin(email) {
-    var e = normEmail(email), suf = "@" + STAFF_DOMAIN;
-    return e.slice(-suf.length) === suf ? e.slice(0, -suf.length) : e;
+    var e = normEmail(email);
+    if (!isStaffEmail(e)) return e;
+    return e.slice(0, e.indexOf("@"));
   }
 
   // Строки сотрудников из локальной копии: [имя, должность, e-mail, смена, раздел]
@@ -109,6 +122,16 @@
       if (u && u.captchaFail) return { ok: false, reason: "captcha" };
       if (!u) return { ok: false, reason: "wrong" };
       return b.myProfile(u.id).then(function (p) {
+        // Новый владелец: письмо подтверждено, профиля ещё нет — создаём его компанию (название из регистрации)
+        var coName = u.user_metadata && u.user_metadata.company_name;
+        if (!p && section === "admin" && coName && !isStaffEmail(u.email)) {
+          return b.rpc("create_my_company", { p_name: String(coName) }).then(function (code) {
+            setCompanyCode(code);
+            return b.myProfile(u.id);
+          }, function () { return null; });
+        }
+        return p;
+      }).then(function (p) {
         if (!p) { b.signOut(); return { ok: false, reason: "nouser" }; }
         if (p.section !== "admin" && p.section !== section) { b.signOut(); return { ok: false, reason: "section", section: p.section }; }
         if (p.section === "admin") { remember(p); return { ok: true, section: section }; }
@@ -138,11 +161,25 @@
     }, function () { return { ok: false, reason: "net" }; });
   }
 
+  // Регистрация новой компании: аккаунт владельца + письмо с подтверждением; компания создаётся при первом входе
+  function signUp(company, email, pw) {
+    var b = B(), e = normEmail(email), name = String(company || "").trim();
+    if (!b || !b.signUp) return Promise.resolve({ ok: false, reason: "net" });
+    if (name.length < 2 || name.length > 80) return Promise.resolve({ ok: false, reason: "name" });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) || isStaffEmail(e)) return Promise.resolve({ ok: false, reason: "email" });
+    if (String(pw || "").length < MIN_PW) return Promise.resolve({ ok: false, reason: "short" });
+    var to = new URL("index.html", location.href).href.split("#")[0].split("?")[0] + "?s=admin";
+    return captcha().then(function (c) {
+      if (c.fail) return { ok: false, reason: "captcha" };
+      return b.signUp(e, pw, { company_name: name }, to, c.t).then(function (r) { return r; });
+    }).catch(function () { return { ok: false, reason: "net" }; });
+  }
+
   // «Забыли пароль?» у админа: письмо со ссылкой на reset.html
   function requestReset(email) {
     var b = B(), e = normEmail(email);
     if (!b) return Promise.resolve({ ok: false, reason: "net" });
-    if (e.indexOf("@") < 1 || e.slice(-STAFF_DOMAIN.length - 1) === "@" + STAFF_DOMAIN) return Promise.resolve({ ok: false, reason: "email" });
+    if (e.indexOf("@") < 1 || isStaffEmail(e)) return Promise.resolve({ ok: false, reason: "email" });
     var to = new URL("reset.html", location.href).href.split("#")[0].split("?")[0];
     return captcha().then(function (c) {
       if (c.fail) return { ok: false, reason: "captcha" };
@@ -164,7 +201,7 @@
   }
 
   var api = { requestReset: requestReset, SECTIONS: SECTIONS, MIN_PW: MIN_PW, staff: staff, refreshStaff: refreshStaff, addStaff: addStaff, removeStaff: removeStaff,
-    resetTempPw: resetTempPw, login: login, toLogin: toLogin, toEmail: toEmail, displayLogin: displayLogin, STAFF_DOMAIN: STAFF_DOMAIN, adminExists: adminExists, setAdminPw: setAdminPw, changePw: changePw,
+    resetTempPw: resetTempPw, login: login, signUp: signUp, companyCode: companyCode, setCompanyCode: setCompanyCode, normCode: normCode, isStaffEmail: isStaffEmail, toLogin: toLogin, toEmail: toEmail, displayLogin: displayLogin, STAFF_DOMAIN: STAFF_DOMAIN, adminExists: adminExists, setAdminPw: setAdminPw, changePw: changePw,
     session: session, logout: logout, can: can };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.SlabAuth = api;
 })(typeof window !== "undefined" ? window : globalThis);

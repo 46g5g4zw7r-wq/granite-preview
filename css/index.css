@@ -202,3 +202,4 @@ body.login-open .guide-btn{display:none}
 .guide-steps p{margin:0;line-height:1.5;font-size:.93rem;color:#4a4233}
 .guide-more{margin:14px 0 0;font-size:.88rem;color:#6b5a3a}
 @media (max-width:640px){.guide-btn{top:66px;left:12px;font-size:.92rem;padding:10px 16px}}
+.signup{margin:10px 0 0;text-align:center}

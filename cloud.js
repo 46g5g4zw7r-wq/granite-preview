@@ -116,10 +116,22 @@
         var o = { redirectTo: redirectTo }; if (captcha) o.captchaToken = captcha;
         return sb.auth.resetPasswordForEmail(email, o).then(function (r) { return !r.error; });
       },
+      // Регистрация владельца: Supabase шлёт письмо с подтверждением (через подключённый SMTP)
+      signUp: function (email, pw, meta, redirectTo, captcha) {
+        var o = { email: email, password: pw, options: { data: meta || {}, emailRedirectTo: redirectTo } };
+        if (captcha) o.options.captchaToken = captcha;
+        return sb.auth.signUp(o).then(function (r) {
+          if (!r.error) return { ok: true };
+          var m = String(r.error.message || "");
+          return { ok: false, reason: /rate|limit|seconds/i.test(m) ? "rate" : /captcha/i.test(m) ? "captcha" : /password/i.test(m) ? "short" : "net" };
+        });
+      },
       rpc: function (name, args) { return sb.rpc(name, args || {}).then(ok); },
       myProfile: function (id) { return sb.from("profiles").select("*").eq("id", id).maybeSingle().then(ok); },
       // Тариф компании (trial / free / paid): только чтение, меняет владелец сервиса в базе
       companyPlan: function (id) { return sb.from("companies").select("plan").eq("id", id).maybeSingle().then(ok).then(function (r) { return (r && r.plan) || "trial"; }); },
+      // Компания целиком: тариф, код для QR-входа и начало пробного периода (с сервера, из браузера не меняется)
+      companyInfo: function (id) { return sb.from("companies").select("plan,code,trial_start").eq("id", id).maybeSingle().then(ok); },
       profiles: function () { return sb.from("profiles").select("*").then(ok); },
       pullItems: function () { return sb.from("items").select("code,data,deleted").then(ok); },
       pullLogs: function (key) {
@@ -414,7 +426,15 @@
       if (!p) throw new Error("no profile");
       profile = p;
       // Тариф — локальная копия для показа; не вышло (нет колонки, нет сети) — остаётся прошлое значение
-      if (p.company_id && b.companyPlan) b.companyPlan(p.company_id).then(function (pl) {
+      if (p.company_id && b.companyInfo) b.companyInfo(p.company_id).then(function (c) {
+        c = c || {};
+        var pl = c.plan || "trial", ts = c.trial_start ? String(Date.parse(c.trial_start) || "") : "", changed = false;
+        if (lsGet("granite.plan") !== pl) { lsPut("granite.plan", pl); changed = true; }
+        if (ts && lsGet("granite.trialSrv") !== ts) { lsPut("granite.trialSrv", ts); changed = true; }
+        if (c.code && lsGet("granite.co") !== c.code) { lsPut("granite.co", c.code); changed = true; }
+        if (changed) emit({ plan: true });
+      }, function () {});
+      else if (p.company_id && b.companyPlan) b.companyPlan(p.company_id).then(function (pl) {
         if (lsGet("granite.plan") !== pl) { lsPut("granite.plan", pl); emit({ plan: true }); }
       }, function () {});
       var first = !lsGet(SNAP_KEY);

@@ -339,8 +339,31 @@
           forgot: "¿Olvidó la contraseña? Pida al administrador una temporal.",
           captcha: "La comprobación anti-bots falló. Recargue la página e inténtelo de nuevo.", needEmail: "Escriba su e-mail arriba y pulse de nuevo «¿Olvidó la contraseña?».", resetSent: "Se envió un correo con un enlace a {e}. Ábralo para elegir una contraseña nueva. ¿No llega? Revise el spam.", resetFail: "No se pudo enviar el correo. Compruebe Internet e inténtelo más tarde." }
   };
+  // Регистрация компании и код компании для входа сотрудников
+  var SU = {
+    ru: { coCode: "Код компании (с QR-листка)", signupLink: "Новая компания? Создать — 14 дней бесплатно", title: "Регистрация компании",
+          coName: "Название компании", submit: "Создать компанию", note: "Вы станете администратором. Мы пришлём письмо: нажмите ссылку в нём, потом войдите здесь с этим e-mail и паролем.",
+          sent: "Готово! Письмо отправлено на {e}. Откройте его и нажмите ссылку, затем войдите. Нет письма — проверьте «Спам».", nameBad: "Введите название компании (от 2 символов).",
+          rate: "Слишком много попыток. Подождите минуту и попробуйте снова.", confirmed: "E-mail подтверждён. Войдите с вашим e-mail и паролем — компания создастся сама.", codeBad: "Код компании: только латинские буквы, цифры и дефис." },
+    fr: { coCode: "Code de l’entreprise (sur la feuille QR)", signupLink: "Nouvelle entreprise ? Créer — 14 jours gratuits", title: "Inscription de l’entreprise",
+          coName: "Nom de l’entreprise", submit: "Créer l’entreprise", note: "Vous serez l’administrateur. Nous vous enverrons un e-mail : cliquez sur le lien, puis connectez-vous ici avec cet e-mail et ce mot de passe.",
+          sent: "C’est fait ! E-mail envoyé à {e}. Ouvrez-le et cliquez sur le lien, puis connectez-vous. Rien reçu ? Vérifiez les indésirables.", nameBad: "Saisissez le nom de l’entreprise (2 caractères minimum).",
+          rate: "Trop de tentatives. Attendez une minute et réessayez.", confirmed: "E-mail confirmé. Connectez-vous avec votre e-mail et votre mot de passe : l’entreprise sera créée automatiquement.", codeBad: "Code de l’entreprise : lettres latines, chiffres et tiret uniquement." },
+    en: { coCode: "Company code (from the QR sheet)", signupLink: "New company? Create one — 14 days free", title: "Register your company",
+          coName: "Company name", submit: "Create company", note: "You will be the administrator. We will send you an e-mail: click the link in it, then sign in here with this e-mail and password.",
+          sent: "Done! We sent an e-mail to {e}. Open it and click the link, then sign in. Nothing there? Check your spam folder.", nameBad: "Enter the company name (at least 2 characters).",
+          rate: "Too many attempts. Wait a minute and try again.", confirmed: "E-mail confirmed. Sign in with your e-mail and password — your company will be created automatically.", codeBad: "Company code: Latin letters, digits and dashes only." },
+    es: { coCode: "Código de la empresa (de la hoja QR)", signupLink: "¿Empresa nueva? Créela: 14 días gratis", title: "Registro de la empresa",
+          coName: "Nombre de la empresa", submit: "Crear empresa", note: "Usted será el administrador. Le enviaremos un correo: pulse el enlace y luego entre aquí con este e-mail y contraseña.",
+          sent: "¡Listo! Enviamos un correo a {e}. Ábralo y pulse el enlace; luego entre. ¿No llegó? Revise el spam.", nameBad: "Escriba el nombre de la empresa (mínimo 2 caracteres).",
+          rate: "Demasiados intentos. Espere un minuto e inténtelo de nuevo.", confirmed: "E-mail confirmado. Entre con su e-mail y contraseña: la empresa se creará sola.", codeBad: "Código de la empresa: solo letras latinas, números y guion." }
+  };
+  function U() { return SU[currentLang] || SU.en; }
   // Главная — всегда с чистого листа: вернулся сюда — вышел из раздела (общий компьютер в офисе)
   if (window.SlabAuth) window.SlabAuth.logout();
+  // QR-код входа компании: slabtrail.com/?c=код — телефон запоминает компанию
+  var urlQ = new URLSearchParams(location.search);
+  if (window.SlabAuth && urlQ.get("c")) window.SlabAuth.setCompanyCode(urlQ.get("c"));
   var sectionsEl = document.getElementById("sections");
   var loginBox = document.getElementById("login");
   var loginForm = document.getElementById("loginForm");
@@ -369,8 +392,10 @@
     $("demoNote").textContent = T.proto;
     $("emailLabel").textContent = cur.section === "admin" ? (L.emailAdmin || "E-mail") : L.email;
     $("forgotBtn").textContent = L.forgot || "Забыли пароль?";
-    $("modeNote").textContent = cur.mode === "setAdmin" ? T.firstAdmin : cur.mode === "change" ? T.mustChange : "";
-    errEl.textContent = "";
+    $("modeNote").textContent = cur.mode === "setAdmin" ? T.firstAdmin : cur.mode === "change" ? T.mustChange : cur.mode === "signup" ? U().note : cur.confirmed ? U().confirmed : "";
+    $("coCodeLabel").textContent = U().coCode; $("coNameLabel").textContent = U().coName; $("signupBtn").textContent = U().signupLink;
+    if (cur.mode === "signup") { $("loginTitle").textContent = U().title; submitBtn.textContent = U().submit; }
+    errEl.textContent = cur.notice || "";
   }
 
   function setMode(mode) {
@@ -381,11 +406,17 @@
     $("pw2Row").hidden = mode !== "setAdmin";
     $("chgRows").hidden = mode !== "change";
     $("forgotBtn").parentNode.hidden = mode !== "in";
+    $("pw2Row").hidden = mode !== "setAdmin" && mode !== "signup";
+    $("coNameRow").hidden = mode !== "signup";
+    $("coCodeRow").hidden = admin || mode !== "in";
+    $("signupRow").hidden = !admin || mode !== "in";
+    if (mode !== "in") $("forgotBtn").parentNode.hidden = true;
     applyLogin(currentLang);
   }
 
-  function openLogin(section) {
-    cur = { section: section, mode: "in", email: "", pw: "" };
+  function openLogin(section, confirmed) {
+    cur = { section: section, mode: "in", email: "", pw: "", confirmed: !!confirmed };
+    $("coCode").value = window.SlabAuth && window.SlabAuth.companyCode ? window.SlabAuth.companyCode().replace(/^main$/, "") : "";
     setMode("in");
     if (section === "admin") window.SlabAuth.adminExists().then(function (has) { if (!has && cur.section === "admin" && cur.mode === "in") setMode("setAdmin"); });
     loginBox.classList.add("open");
@@ -408,6 +439,7 @@
   $("goOffice").addEventListener("click", function () { openLogin("office"); });
   $("goAdmin").addEventListener("click", function () { openLogin("admin"); });
   $("goShop").addEventListener("click", function () { openLogin("shop"); });
+  $("signupBtn").addEventListener("click", function () { cur.notice = ""; cur.confirmed = false; setMode("signup"); $("coName").focus(); });
   cancelBtn.addEventListener("click", closeLogin);
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && loginBox.classList.contains("open")) closeLogin();
@@ -452,6 +484,22 @@
       }, function () { fail(T.net); });
       return;
     }
+    if (cur.mode === "signup") {
+      var sm = $("email").value.trim(), cn = $("coName").value.trim();
+      if (cn.length < 2) return fail(U().nameBad);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sm)) return fail(L.emailBad);
+      if (pwInput.value.length < A.MIN_PW) return fail(T.short);
+      if (pwInput.value !== $("pw2").value) return fail(T.mismatch);
+      submitBtn.disabled = true; errEl.textContent = T.wait;
+      A.signUp(cn, sm, pwInput.value).then(function (r) {
+        submitBtn.disabled = false;
+        if (!r.ok) return fail(r.reason === "name" ? U().nameBad : r.reason === "email" ? L.emailBad : r.reason === "short" ? T.short : r.reason === "captcha" ? S().captcha : r.reason === "rate" ? U().rate : T.net);
+        ["pw", "pw2"].forEach(function (id) { $(id).value = ""; });
+        cur.notice = U().sent.replace("{e}", sm);
+        setMode("in");
+      });
+      return;
+    }
     if (cur.mode === "change") {
       var np = $("newPw").value;
       if (np.length < A.MIN_PW) return fail(T.short);
@@ -465,7 +513,12 @@
     if (!mail) return fail(L.emailEmpty);
     if (mail.indexOf("@") >= 0 ? !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail) : A.toLogin(mail).length < 2) return fail(L.emailBad);
     if (!pwInput.value) return fail(L.empty);
-    submitBtn.disabled = true; errEl.textContent = T.wait;
+    if (cur.section !== "admin" && A.setCompanyCode) {
+      var cc = $("coCode").value.trim();
+      if (cc && !A.normCode(cc)) return fail(U().codeBad);
+      A.setCompanyCode(cc);
+    }
+    submitBtn.disabled = true; cur.notice = ""; errEl.textContent = T.wait;
     A.login(cur.section, mail, pwInput.value).then(function (r) {
       submitBtn.disabled = false; errEl.textContent = "";
       if (r.ok) return go(r.section);
@@ -568,9 +621,12 @@
   showCompany(getCompany());
   // Свежее название с сервера — одинаковое на всех телефонах и компьютерах
   var cloudB = window.SlabCloud && window.SlabCloud.backend();
-  if (cloudB) cloudB.rpc("company_name").then(function (name) {
+  var coArg = window.SlabAuth && window.SlabAuth.companyCode && window.SlabAuth.companyCode();
+  if (cloudB) cloudB.rpc("company_name", coArg && coArg !== "main" ? { p_code: coArg } : {}).then(function (name) {
     name = name ? String(name).trim() : "";
     try { if (name) Storage.prototype.setItem.call(localStorage, "granite.company", name); else Storage.prototype.removeItem.call(localStorage, "granite.company"); } catch (e) {}
     showCompany(name);
   }, function () {});
+  // Возврат по ссылке из письма-подтверждения: сразу открываем вход администратора
+  if (urlQ.get("s") === "admin") openLogin("admin", !/error/.test(location.hash));
 })();

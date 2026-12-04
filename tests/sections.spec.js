@@ -456,6 +456,74 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
     await c2.close();
   });
 
+  // Новая компания: регистрация -> письмо -> первый вход создаёт компанию; сотрудники в «домене» компании
+  var cx = await b.newContext(); await cx.addInitScript({ content: require("./fake-init.js")({ as: "admin" }) }); var q = await cx.newPage();
+  q.on("pageerror", function (e) { errs.push("signup: " + e.message); });
+  function qdb() { return q.evaluate(function () { return JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); }); }
+  async function qSubmitWait() {
+    await q.click("#submitBtn");
+    await q.waitForFunction(function () { if (!/index\.html/.test(location.href)) return true; var b = document.getElementById("submitBtn"); return b && !b.disabled; }, null, { timeout: 20000 }).catch(function () {});
+    await q.waitForTimeout(300);
+  }
+  await step("new company: sign-up sends a confirmation e-mail; no sign-in until it is confirmed", async function () {
+    await q.goto(B + "index.html"); await q.waitForTimeout(300);
+    await q.click('#langs button[data-lang="en"], .lang button[data-lang="en"]');
+    await q.click("#goAdmin"); await q.waitForSelector("#login.open");
+    assert.ok(await q.isVisible("#signupBtn"), "no 'create company' link for the admin");
+    await q.click("#goAdmin").catch(function () {});
+    await q.click("#signupBtn");
+    assert.ok(await q.isVisible("#coName") && await q.isVisible("#pw2"), "sign-up fields missing");
+    assert.ok(/Register your company/.test(await q.textContent("#loginTitle")));
+    await q.fill("#coName", "Granite Pro"); await q.fill("#email", "owner@granitepro.com");
+    await q.fill("#pw", "Secret123"); await q.fill("#pw2", "Secret124"); await q.click("#submitBtn");
+    assert.ok(/match|совпад/i.test(await q.textContent("#err")), "mismatch not caught: " + await q.textContent("#err"));
+    await q.fill("#pw2", "Secret123"); await qSubmitWait();
+    assert.ok(/owner@granitepro\.com/.test(await q.textContent("#err")), "no 'check your e-mail' notice: " + await q.textContent("#err"));
+    var d = await qdb();
+    assert.strictEqual(d.signups.length, 1); assert.strictEqual(d.signups[0].meta.company_name, "Granite Pro");
+    assert.ok(/index\.html\?s=admin$/.test(d.signups[0].redirectTo), d.signups[0].redirectTo);
+    await q.fill("#email", "owner@granitepro.com"); await q.fill("#pw", "Secret123"); await qSubmitWait();
+    assert.ok(/index\.html/.test(q.url()), "signed in before confirming the e-mail");
+  });
+  await step("new company: link from the e-mail opens admin sign-in; first sign-in creates the company and the QR carries its code", async function () {
+    await q.evaluate(function () { var d = JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); d.users["owner@granitepro.com"].confirmed = true; Storage.prototype.setItem.call(localStorage, "__fakeDB", JSON.stringify(d)); });
+    await q.goto(B + "index.html?s=admin"); await q.waitForTimeout(400);
+    assert.ok(await q.isVisible("#login.open"), "admin sign-in not opened by the e-mail link");
+    assert.ok(/confirmed/i.test(await q.textContent("#modeNote")), await q.textContent("#modeNote"));
+    await q.fill("#email", "owner@granitepro.com"); await q.fill("#pw", "Secret123"); await qSubmitWait();
+    await q.waitForURL(/app\.html\?s=admin/, { timeout: 15000 });
+    var d = await qdb(), prof = null;
+    Object.keys(d.profiles).forEach(function (k) { if (d.profiles[k].email === "owner@granitepro.com") prof = d.profiles[k]; });
+    assert.ok(prof && prof.section === "admin" && prof.company_id === "co-granitepro", JSON.stringify(prof));
+    await q.waitForFunction(function () { return localStorage.getItem("granite.co") === "granitepro"; }, null, { timeout: 5000 });
+    await q.waitForSelector("#siteQr", { timeout: 5000 });
+    await q.goto(B + "app.html?s=admin"); await q.waitForSelector("#siteQr", { timeout: 5000 });
+    assert.ok(/\?c=granitepro$/.test(await q.getAttribute("#siteQr", "data-url")), await q.getAttribute("#siteQr", "data-url"));
+    assert.ok(/granitepro/.test(await q.textContent("#siteQrCode")));
+  });
+  await step("new company staff: login lives in the company's domain; the QR link remembers the company for sign-in", async function () {
+    await q.fill("#sfName", "Ivan"); await q.selectOption("#sfSection", "shop"); await q.fill("#sfPw", "temp12345");
+    await q.click("#sfAdd"); await q.waitForFunction(function () { return /Ivan/.test((document.getElementById("sfMsg") || {}).textContent || ""); }, null, { timeout: 10000 });
+    var d = await qdb();
+    assert.ok(d.users["ivan@granitepro.staff.slabwise.ca"], "staff e-mail not in company domain: " + Object.keys(d.users).join(","));
+    var view = await q.textContent("#view");
+    assert.ok(/Ivanivan/.test(view) && view.indexOf("staff.slabwise.ca") < 0, "login not shown cleanly: " + view.slice(Math.max(0, view.indexOf("Ivan") - 60), view.indexOf("Ivan") + 160));
+    await q.evaluate(function () { localStorage.removeItem("granite.co"); });
+    await q.goto(B + "index.html?c=granitepro"); await q.waitForTimeout(300);
+    assert.strictEqual(await q.evaluate(function () { return localStorage.getItem("granite.co"); }), "granitepro");
+    await q.click("#goShop"); await q.waitForSelector("#login.open");
+    assert.ok(await q.isVisible("#coCode"), "no company code field for staff");
+    assert.strictEqual(await q.inputValue("#coCode"), "granitepro");
+    assert.ok(!(await q.isVisible("#signupBtn")), "staff sees 'create company'");
+    await q.fill("#email", "ivan"); await q.fill("#pw", "temp12345"); await qSubmitWait();
+    assert.ok(await q.isVisible("#newPw"), "ivan could not sign in with the company code");
+    await q.click("#cancelBtn");
+    await q.click("#goShop"); await q.waitForSelector("#login.open");
+    await q.fill("#coCode", "Bad Code!"); await q.fill("#email", "ivan"); await q.fill("#pw", "temp12345"); await q.click("#submitBtn");
+    assert.ok(/Latin|латин/i.test(await q.textContent("#err")), await q.textContent("#err"));
+  });
+  await cx.close();
+
   await step("no page errors", async function () { assert.deepStrictEqual(errs, []); });
   await b.close(); srv.kill();
   results.forEach(function (r) { console.log(r); });

@@ -1834,20 +1834,26 @@
   // Один общий QR: сотрудник наводит камеру телефона и попадает на страницу входа
   var SITE_URL = "https://slabtrail.com/";
   var SITE_QR_T = {
-    ru: { title: "QR-код для входа", text: "Покажите сотруднику: он наводит камеру телефона на код и попадает на сайт. Дальше выбирает свой раздел и входит по логину и паролю.", print: "Распечатать", support: "Поддержка SlabTrail", perm: "Добавляет куски" },
-    fr: { title: "Code QR pour se connecter", text: "Montrez-le à l’employé : il vise le code avec l’appareil photo du téléphone et arrive sur le site. Ensuite il choisit sa section et se connecte avec son identifiant et son mot de passe.", print: "Imprimer", support: "Assistance SlabTrail", perm: "Ajoute des pièces" },
-    en: { title: "Sign-in QR code", text: "Show it to an employee: they point the phone camera at the code and land on the site. Then they pick their section and sign in with their login and password.", print: "Print", support: "SlabTrail support", perm: "Can add pieces" },
-    es: { title: "Código QR para entrar", text: "Muéstrelo al empleado: apunta la cámara del teléfono al código y llega al sitio. Luego elige su sección y entra con su usuario y contraseña.", print: "Imprimir", support: "Soporte de SlabTrail", perm: "Añade piezas" }
+    ru: { title: "QR-код для входа", text: "Покажите сотруднику: он наводит камеру телефона на код и попадает на сайт. Дальше выбирает свой раздел и входит по логину и паролю.", print: "Распечатать", support: "Поддержка SlabTrail", perm: "Добавляет куски", code: "Код компании" },
+    fr: { title: "Code QR pour se connecter", text: "Montrez-le à l’employé : il vise le code avec l’appareil photo du téléphone et arrive sur le site. Ensuite il choisit sa section et se connecte avec son identifiant et son mot de passe.", print: "Imprimer", support: "Assistance SlabTrail", perm: "Ajoute des pièces", code: "Code de l’entreprise" },
+    en: { title: "Sign-in QR code", text: "Show it to an employee: they point the phone camera at the code and land on the site. Then they pick their section and sign in with their login and password.", print: "Print", support: "SlabTrail support", perm: "Can add pieces", code: "Company code" },
+    es: { title: "Código QR para entrar", text: "Muéstrelo al empleado: apunta la cámara del teléfono al código y llega al sitio. Luego elige su sección y entra con su usuario y contraseña.", print: "Imprimir", support: "Soporte de SlabTrail", perm: "Añade piezas", code: "Código de la empresa" }
   };
   function siteQrBlock() {
     var q = SITE_QR_T[lang] || SITE_QR_T.ru;
-    var wrap = document.createElement("div"); wrap.id = "siteQr"; wrap.className = "siteqr"; wrap.setAttribute("data-url", SITE_URL);
+    // В QR зашит код компании: сотрудник сканирует — телефон запоминает компанию, вводить код не надо
+    var code = window.SlabAuth && window.SlabAuth.companyCode ? window.SlabAuth.companyCode() : "";
+    var url = code && code !== "main" ? SITE_URL.replace(/\/$/, "") + "/?c=" + code : SITE_URL;
+    var wrap = document.createElement("div"); wrap.id = "siteQr"; wrap.className = "siteqr"; wrap.setAttribute("data-url", url);
     var img = document.createElement("div"); img.className = "qrimg";
-    try { new QRCode(img, { text: SITE_URL, width: 160, height: 160, correctLevel: QRCode.CorrectLevel.M }); } catch (e) {}
+    try { new QRCode(img, { text: url, width: 160, height: 160, correctLevel: QRCode.CorrectLevel.M }); } catch (e) {}
     var txt = document.createElement("div"); txt.className = "siteqr-txt";
     var h = document.createElement("strong"); h.textContent = q.title; txt.appendChild(h);
     var p = document.createElement("p"); p.textContent = q.text; txt.appendChild(p);
     var a = document.createElement("p"); a.className = "siteqr-url"; a.textContent = SITE_URL.replace(/^https:\/\//, "").replace(/\/$/, ""); txt.appendChild(a);
+    if (code && code !== "main") {
+      var cc = document.createElement("p"); cc.className = "siteqr-code"; cc.id = "siteQrCode"; cc.textContent = q.code + ": " + code; txt.appendChild(cc);
+    }
     var pr = document.createElement("button"); pr.type = "button"; pr.className = "btn sm"; pr.id = "siteQrPrint"; pr.textContent = q.print;
     pr.addEventListener("click", function () {
       var src = img.querySelector("canvas") ? img.querySelector("canvas").toDataURL() : (img.querySelector("img") || {}).src;
@@ -1859,7 +1865,7 @@
       var box2 = d.createElement("div"); box2.style.cssText = "font-family:system-ui,sans-serif;text-align:center;margin-top:40px";
       var t1 = d.createElement("h1"); t1.textContent = q.title; box2.appendChild(t1);
       var im = d.createElement("img"); im.src = src; im.style.cssText = "width:320px;height:320px;image-rendering:pixelated"; box2.appendChild(im);
-      var t2 = d.createElement("p"); t2.style.fontSize = "22px"; t2.textContent = a.textContent; box2.appendChild(t2);
+      var t2 = d.createElement("p"); t2.style.fontSize = "22px"; t2.textContent = a.textContent + (code && code !== "main" ? " · " + q.code + ": " + code : ""); box2.appendChild(t2);
       d.body.appendChild(box2);
       im.onload = function () { w.print(); };
     });
@@ -1974,7 +1980,9 @@
   function companyPlan() { try { return localStorage.getItem("granite.plan") || "trial"; } catch (e) { return "trial"; } }
   function trialDaysLeft() {
     if (companyPlan() !== "trial") return Infinity;
-    var st = 0; try { st = parseInt(localStorage.getItem(TRIAL_START), 10) || 0; } catch (e) {}
+    // Начало пробного периода — с сервера (companies.trial_start, из браузера не меняется); пока не пришло — старая локальная дата
+    var st = 0; try { st = parseInt(localStorage.getItem("granite.trialSrv"), 10) || 0; } catch (e) {}
+    if (!st) { try { st = parseInt(localStorage.getItem(TRIAL_START), 10) || 0; } catch (e) {} }
     if (!st) { st = Date.now(); try { localStorage.setItem(TRIAL_START, String(st)); } catch (e) {} }
     return Math.max(0, Math.ceil((st + TRIAL_DAYS * DAY - Date.now()) / DAY));
   }
