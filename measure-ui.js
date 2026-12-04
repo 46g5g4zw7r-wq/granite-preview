@@ -46,7 +46,7 @@
   function L() { return T[lang] || T.ru; }
   function storeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function storeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  function markerMm() { var v = parseFloat(storeGet(MM_KEY)); return v >= 20 && v <= 400 ? v : 100; }
+  function markerMm() { var v = parseFloat(storeGet(MM_KEY)); return v >= 20 && v <= 400 ? v : 180; }
 
   function el(tag, attrs, parent) {
     var e = document.createElement(tag);
@@ -230,12 +230,17 @@
       c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
       c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
       if (bmp.close) bmp.close();
-      st.srcCanvas = c;
+      // Экранная копия поменьше: большой холст сразу освобождаем (на телефоне Safari падает от нехватки памяти)
+      var v = document.createElement("canvas"), vk = Math.min(1, 1200 / Math.max(c.width, c.height));
+      v.width = Math.round(c.width * vk); v.height = Math.round(c.height * vk);
+      v.getContext("2d").drawImage(c, 0, 0, v.width, v.height);
+      st.srcCanvas = v;
       var p = document.createElement("canvas"), pk = Math.min(1, 480 / Math.max(c.width, c.height));
       p.width = Math.round(c.width * pk); p.height = Math.round(c.height * pk);
       p.getContext("2d").drawImage(c, 0, 0, p.width, p.height);
       st.photo = p.toDataURL("image/jpeg", 0.8);
       st.img = cv.imread(c);
+      c.width = c.height = 0;
       return (storeGet(MM_OK) === "1" ? Promise.resolve() : askMm()).then(function () {
         if (!st || st.token !== token) return;
         process();
@@ -260,6 +265,8 @@
         var rc = document.createElement("canvas");
         cv.imshow(rc, st.rect.mat);
         st.rectCanvas = rc;
+        try { st.img.delete(); } catch (e) {} // полное фото больше не нужно: дальше работаем с выпрямленным
+        st.img = null;
         st.points = autoPoints();
         st.sel = -1;
         msg("hint");

@@ -54,6 +54,17 @@ scene.loadCVNode().then(function (box) {
     });
   });
 
+  // Big piece shot from far away (0.6 px/mm): the new 180 mm A4 marker is still found and keeps sizes close
+  test("180 mm marker, far shot 0.6 px/mm, tilt 0.1: found, sizes within 1.25in, area within 8%", function () {
+    var sc = scene.makeScene(cv, { polyMm: L, markerMm: 180, markerAtMm: [1100, 140], markerRotDeg: 0, tilt: 0.1, pxPerMm: 0.6, seed: 7 });
+    var det = api.detectMarker(cv, sc.mat); assert.ok(det, "not found");
+    var rec = api.rectify(cv, sc.mat, det.corners, 180);
+    var poly = api.autoContour(cv, rec.mat, rec.markerQuad);
+    var s = Core.summarize(poly.map(function (p) { return [p[0] * rec.mmPerPx, p[1] * rec.mmPerPx]; })), t = Core.summarize(L);
+    near(s.wIn, t.wIn, 1.25, "wIn"); near(s.hIn, t.hIn, 1.25, "hIn"); near(s.areaFt2, t.areaFt2, t.areaFt2 * 0.08, "area");
+    rec.mat.delete(); sc.mat.delete();
+  });
+
   // Any marker position/rotation: full pipeline, same tolerances; photo "up" must stay up (long side horizontal)
   [[90, [300, 600], 127, 0.1], [45, [300, 600], 127, 0.1], [180, [1200, 200], 100, 0.1], [0, [1100, 120], 100, 0.25]].forEach(function (c) {
     test("marker rot " + c[0] + "deg at " + c[1] + ", " + c[2] + " mm, tilt " + c[3] + ": sizes within " + (c[3] > 0.2 ? 1.0 : 0.6) + "in, picture upright", function () {

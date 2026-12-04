@@ -30,6 +30,20 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
     assert.strictEqual(await p.evaluate(function () { return localStorage.getItem("granite.markerMm"); }), "127");
     assert.strictEqual(await p.evaluate(function () { return localStorage.getItem("granite.markerMmOk"); }), "1");
   });
+  await step("marker is printed 180 mm wide (a full A4 width)", async function () {
+    await p.emulateMedia({ media: "print" });
+    try {
+      var w = await p.evaluate(function () { return document.querySelector(".marker-box").getBoundingClientRect().width; });
+      assert.ok(Math.abs(w - 180 * 96 / 25.4) < 3, "marker width px " + w);
+    } finally { await p.emulateMedia({ media: "screen" }); }
+  });
+  for (var l2 of ["ru", "fr", "en", "es"]) {
+    await step("scale note in " + l2 + " says 180 mm", async function () {
+      await p.click('#langs button[data-lang="' + l2 + '"]');
+      var t = await p.textContent("#scale");
+      assert.ok(/180\s?mm|180\s?мм/.test(t) && !/100\s?mm|100\s?мм/.test(t), t);
+    });
+  }
   await step("size field is not printed", async function () {
     await p.emulateMedia({ media: "print" });
     assert.ok(!(await p.isVisible("#mmBox")), "visible in print");
