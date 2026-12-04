@@ -45,7 +45,11 @@
         "Every shop works a little differently, and we want SlabTrail to fit yours. Tell us what is missing, what is inconvenient, or what you would like to add — we are ready to take your wishes into account and keep improving the service.",
         "We will be glad to hear any feedback, big or small. Thank you for trusting us with your stone!"],
       button: "Leave feedback · Support",
-      subject: "SlabTrail — feedback"
+      subject: "SlabTrail — feedback",
+      customTitle: "Need something of your own?",
+      custom: ["Would you like a website made just for your company — your own workflow, your design, the features you need? Contact us: we will build a site of any kind, exactly the way you want it."],
+      customButton: "Order a custom website",
+      customSubject: "SlabTrail — Custom website for my company"
     },
     fr: {
       tab: "À propos",
@@ -88,7 +92,11 @@
         "Chaque atelier travaille un peu différemment, et nous voulons que SlabTrail s’adapte au vôtre. Dites-nous ce qui manque, ce qui gêne ou ce que vous aimeriez ajouter : nous sommes prêts à tenir compte de vos souhaits et à améliorer le service.",
         "Nous serons heureux de recevoir tous vos commentaires, petits ou grands. Merci de nous confier votre pierre !"],
       button: "Laisser un avis · Soutien",
-      subject: "SlabTrail — avis"
+      subject: "SlabTrail — avis",
+      customTitle: "Besoin d’une solution sur mesure ?",
+      custom: ["Vous souhaitez un site web conçu rien que pour votre entreprise — votre façon de travailler, votre design, les fonctions dont vous avez besoin ? Contactez-nous : nous réaliserons le site de votre choix, exactement comme vous le voulez."],
+      customButton: "Commander un site sur mesure",
+      customSubject: "SlabTrail — Site sur mesure pour mon entreprise"
     },
     es: {
       tab: "Acerca de",
@@ -131,7 +139,11 @@
         "Cada taller trabaja un poco diferente y queremos que SlabTrail se adapte al suyo. Cuéntenos qué falta, qué resulta incómodo o qué le gustaría añadir: estamos listos para tener en cuenta sus deseos y seguir mejorando el servicio.",
         "Nos alegrará recibir cualquier opinión, grande o pequeña. ¡Gracias por confiarnos su piedra!"],
       button: "Dejar una opinión · Soporte",
-      subject: "SlabTrail — opinión"
+      subject: "SlabTrail — opinión",
+      customTitle: "¿Necesita algo propio?",
+      custom: ["¿Quiere un sitio web hecho solo para su empresa, con su forma de trabajar, su diseño y las funciones que necesita? Contáctenos: crearemos el sitio que desee, tal como lo imagina."],
+      customButton: "Encargar un sitio a medida",
+      customSubject: "SlabTrail — Sitio web a medida para mi empresa"
     },
     ru: {
       tab: "Описание",
@@ -174,7 +186,11 @@
         "Каждый цех работает немного по-своему, и мы хотим, чтобы SlabTrail подходил именно вашему. Расскажите, чего не хватает, что неудобно или что хотелось бы добавить, — мы готовы учитывать ваши пожелания и дополнения и делать сервис лучше.",
         "Будем рады любым отзывам — большим и маленьким. Спасибо, что доверяете нам свой камень!"],
       button: "Оставить отзыв · Поддержка",
-      subject: "SlabTrail — отзыв"
+      subject: "SlabTrail — отзыв",
+      customTitle: "Нужно что-то своё?",
+      custom: ["Хотите сайт, сделанный только для вашей компании, — под ваш порядок работы, в вашем стиле и с нужными вам функциями? Свяжитесь с нами: мы сделаем любой сайт по вашему желанию."],
+      customButton: "Заказать сайт под ключ",
+      customSubject: "SlabTrail — Сайт для моей компании"
     }
   };
   function el(tag, cls, text, parent) {
@@ -202,6 +218,13 @@
     a.id = "aboutFeedback";
     a.href = "mailto:" + MAIL + "?subject=" + encodeURIComponent(t.subject);
     el("p", "mnote", MAIL, end);
+    // Заказная разработка: сайт только для этой компании
+    var cus = el("section", "about-end about-custom", null, wrap);
+    el("h3", null, t.customTitle, cus);
+    t.custom.forEach(function (p) { el("p", null, p, cus); });
+    var ca = el("a", "btn about-btn", "✦ " + t.customButton, cus);
+    ca.id = "aboutCustom";
+    ca.href = "mailto:" + MAIL + "?subject=" + encodeURIComponent(t.customSubject);
   }
   root.SlabAbout = { render: render, tab: function (lang) { return (A[lang] || A.en).tab; }, _A: A };
 })(window);

@@ -201,6 +201,13 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
       await p.click('.lang button[data-lang="ru"]');
       assert.ok(/Подробное описание работы нашего сайта/.test(await p.textContent("#view")), "About not re-rendered in Russian");
       assert.ok(/Оставить отзыв/.test(await p.textContent("#aboutFeedback")));
+      var CUS = { en: /website made just for your company/, fr: /site web conçu rien que pour votre entreprise/, es: /sitio web hecho solo para su empresa/, ru: /сайт, сделанный только для вашей компании/ };
+      for (var cl of ["en", "fr", "es", "ru"]) {
+        await p.click('.lang button[data-lang="' + cl + '"]');
+        assert.ok(CUS[cl].test(await p.textContent("#aboutView")), cl + ": no custom-website paragraph");
+        var ch = await p.getAttribute("#aboutCustom", "href");
+        assert.ok(/^mailto:support@slabtrail\.com\?subject=/.test(ch), cl + " custom href " + ch);
+      }
       await p.goto(B + "app.html?s=office"); await p.waitForTimeout(400);
       assert.strictEqual(await p.$("#tabAbout"), null, "office sees the About tab");
     });

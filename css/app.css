@@ -260,3 +260,4 @@ html[data-theme="dark"] .about-end{background:linear-gradient(180deg,#2a2419,#1f
   .staff-tbl .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
   .secnav{margin-left:0}
 }
+.about-custom{margin-top:16px}
