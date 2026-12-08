@@ -38,7 +38,7 @@
           "English, French, Spanish and Russian. Each person picks their own language."]],
         ["Trial and price", [
           "The first 14 days are completely free, with every feature.",
-          "After that, your first month is just $1. Then the regular subscription price applies."]]
+          "After that, your first month is just $1. Then the subscription is $149 USD a month. The first 10 clients pay $99 USD a month for life."]]
       ],
       outroTitle: "We are building SlabTrail together with you",
       outro: [
@@ -85,7 +85,7 @@
           "Anglais, français, espagnol et russe. Chacun choisit sa langue."]],
         ["Essai et prix", [
           "Les 14 premiers jours sont entièrement gratuits, avec toutes les fonctions.",
-          "Ensuite, le premier mois coûte seulement 1 $. Puis le prix normal de l’abonnement s’applique."]]
+          "Ensuite, le premier mois coûte seulement 1 $. Puis l’abonnement coûte 149 $ US par mois. Les 10 premiers clients paient 99 $ US par mois à vie."]]
       ],
       outroTitle: "Nous construisons SlabTrail avec vous",
       outro: [
@@ -132,7 +132,7 @@
           "Inglés, francés, español y ruso. Cada persona elige su idioma."]],
         ["Prueba y precio", [
           "Los primeros 14 días son totalmente gratis, con todas las funciones.",
-          "Después, el primer mes cuesta solo 1 $. Luego se aplica el precio normal de la suscripción."]]
+          "Después, el primer mes cuesta solo 1 $. Luego la suscripción cuesta 149 USD al mes. Los primeros 10 clientes pagan 99 USD al mes de por vida."]]
       ],
       outroTitle: "Construimos SlabTrail junto con usted",
       outro: [
@@ -179,7 +179,7 @@
           "Английский, французский, испанский и русский. Каждый сотрудник выбирает свой язык."]],
         ["Пробный период и цена", [
           "Первые 14 дней — полностью бесплатно, со всеми возможностями.",
-          "Затем первый месяц — всего $1. Дальше действует обычная цена подписки."]]
+          "Затем первый месяц — всего $1. Дальше подписка стоит $149 USD в месяц. Первые 10 клиентов платят $99 USD в месяц навсегда."]]
       ],
       outroTitle: "Мы создаём SlabTrail вместе с вами",
       outro: [

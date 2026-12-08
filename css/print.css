@@ -19,5 +19,5 @@
     .langs, .btn, .intro, .steps, .note-screen, .mmbox { display:none !important; }
     body, .wrap, .card { background:#fff; border:0; padding:0; margin:0; }
     @page { size: A4; margin: 15mm; }
-    .marker-box { width:180mm; height:100mm; }
+    .marker-box { width:180mm; height:180mm; }
   }

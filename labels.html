@@ -17,52 +17,53 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>Печать QR-наклеек</h1>
+  <h1 data-i18n="title">Печать QR-наклеек</h1>
   <div id="labelsHelp"></div>
   <script src="js/labels-3.js?v=98132b70"></script>
-  <p class="note">Наклейка 20 × 60 мм, QR 18 мм. Печатайте в масштабе 100 %, без «По размеру страницы». Номера S-001… берутся из счётчика приложения, поэтому повторов не будет. В QR записаны номер, название, размер, ячейка, номер работы и производитель.</p>
+  <p class="note" data-i18n="note">Наклейка 20 × 60 мм, QR 18 мм. Печатайте в масштабе 100 %, без «По размеру страницы». Номера S-001… берутся из счётчика приложения, поэтому повторов не будет. В QR записаны номер, название, размер, ячейка, номер работы и производитель.</p>
 
   <form id="f">
-    <label class="full">Название камня (обязательно)
-      <input id="name" type="text" maxlength="60" placeholder="Например: Silestone Raw G 3CM">
+    <label class="full"><span data-i18n="name">Название камня (обязательно)</span>
+      <input id="name" type="text" maxlength="60" placeholder="Например: Silestone Raw G 3CM" data-i18n-ph="namePh">
     </label>
-    <label class="full">Производитель (необязательно)
-      <input id="maker" type="text" maxlength="40" list="makerList" autocomplete="off" placeholder="Например: Caesarstone — выберите из списка или впишите свой">
+    <label class="full"><span data-i18n="maker">Производитель (необязательно)</span>
+      <input id="maker" type="text" maxlength="40" list="makerList" autocomplete="off" placeholder="Например: Caesarstone — выберите из списка или впишите свой" data-i18n-ph="makerPh">
       <datalist id="makerList"></datalist>
-      <small class="hint">Можно не заполнять. Пригодится, если у разных производителей камни называются одинаково.</small>
+      <small class="hint" data-i18n="makerHint">Можно не заполнять. Пригодится, если у разных производителей камни называются одинаково.</small>
     </label>
-    <label>Размер, дюймы (необязательно)
+    <label><span data-i18n="size">Размер, дюймы (необязательно)</span>
       <input id="size" type="text" maxlength="20" placeholder="126 × 36">
     </label>
-    <label>Ячейка (необязательно)
+    <label><span data-i18n="cell">Ячейка (необязательно)</span>
       <input id="cell" type="text" maxlength="12" placeholder="A-01">
     </label>
-    <label>Номер работы (необязательно)
+    <label><span data-i18n="job">Номер работы (необязательно)</span>
       <input id="job" type="text" maxlength="20" placeholder="4521">
     </label>
-    <label>Сколько наклеек
+    <label><span data-i18n="count">Сколько наклеек</span>
       <input id="count" type="number" min="1" max="50" value="1">
     </label>
-    <label>Какой принтер
+    <label><span data-i18n="mode">Какой принтер</span>
       <select id="mode">
-        <option value="roll">Рулон наклеек (по одной на страницу)</option>
-        <option value="sheet">Лист A4 (сетка 10 × 4)</option>
+        <option value="roll" data-i18n="roll">Рулон наклеек (по одной на страницу)</option>
+        <option value="sheet" data-i18n="sheet">Лист A4 (сетка 10 × 4)</option>
       </select>
     </label>
     <div class="err" id="err" role="alert"></div>
     <div class="btns">
-      <button type="button" id="make">Сформировать</button>
-      <button type="button" class="secondary" id="print">Печатать</button>
+      <button type="button" id="make" data-i18n="make">Сформировать</button>
+      <button type="button" class="secondary" id="print" data-i18n="print">Печатать</button>
     </div>
   </form>
 
   <div id="sheet"></div>
+  <script src="js/labels-i18n.js?v=bef0fcb8"></script>
   <script src="js/labels-4.js?v=23a16512"></script>
 </div>
 
 <script src="vendor/qrcode.min.js?v=9bb11bd5"></script>
 <script src="vendor/supabase.js?v=54aa9c3d"></script>
-<script src="cloud.js?v=332c84a9"></script>
-<script src="js/labels-5.js?v=f602b2d9"></script>
+<script src="cloud.js?v=f1784ac6"></script>
+<script src="js/labels-5.js?v=e6acf000"></script>
 </body>
 </html>

@@ -1,5 +1,6 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
+  var L = function (k) { return window.LABELS_T ? window.LABELS_T(k) : k; };
   var sheet = $("sheet"), err = $("err");
   var modeSel = $("mode");
   function pageLink(href) { var k = document.createElement("link"); k.rel = "stylesheet"; k.href = href; document.head.appendChild(k); return k; }
@@ -40,7 +41,7 @@
     box.appendChild(c);
     var t = document.createElement("div");
     t.className = "txt";
-    t.textContent = [name, maker, size ? size + " in" : "", cell ? "яч. " + cell : "", job ? "Работа " + job : ""].filter(Boolean).join("\n");
+    t.textContent = [name, maker, size ? size + " in" : "", cell ? L("lCell") + " " + cell : "", job ? L("lJob") + " " + job : ""].filter(Boolean).join("\n");
     t.style.whiteSpace = "pre-line";
     box.appendChild(t);
     var payload = [code, cleanPart(name), sizeForQr(size), cleanPart(cell), cleanPart(job), cleanPart(maker)].join("|");
@@ -59,9 +60,9 @@
   $("make").addEventListener("click", function () {
     err.textContent = "";
     var n = parseInt($("count").value, 10);
-    if (!n || n < 1 || n > 50) { err.textContent = "Введите число от 1 до 50."; return; }
+    if (!n || n < 1 || n > 50) { err.textContent = L("eCount"); return; }
     var name = $("name").value.trim(), size = $("size").value.trim(), cell = $("cell").value.trim(), job = $("job").value.trim(), maker = $("maker").value.trim();
-    if (!name) { err.textContent = "Введите название камня: оно печатается на наклейке и попадает в QR."; return; }
+    if (!name) { err.textContent = L("eName"); return; }
     var btn = $("make"); btn.disabled = true;
     takeCodes(n).then(function (codes) {
       btn.disabled = false;
@@ -70,12 +71,12 @@
       codes.forEach(function (c) { sheet.appendChild(makeLabel(c, name, size, cell, job, maker)); });
     }).catch(function () {
       btn.disabled = false;
-      err.textContent = "Не удалось получить номера с сервера. Войдите в SlabTrail (Офис или Админ) в этом браузере и проверьте интернет.";
+      err.textContent = L("eNet");
     });
   });
 
   $("print").addEventListener("click", function () {
-    if (!sheet.children.length) { err.textContent = "Сначала сформируйте наклейки."; return; }
+    if (!sheet.children.length) { err.textContent = L("eFirst"); return; }
     window.print();
   });
 })();

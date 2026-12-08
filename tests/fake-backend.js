@@ -66,8 +66,8 @@
       companyInfo: function (id) {
         var d = db(), cs = d.companies || {}, hit = null;
         Object.keys(cs).forEach(function (k) { if (cs[k].id === id) hit = cs[k]; });
-        return Promise.resolve(hit ? { plan: d.companyPlan || hit.plan, code: hit.code, trial_start: hit.trial_start }
-                                   : { plan: d.companyPlan || "trial", code: "main", trial_start: d.trialStartIso || null });
+        return Promise.resolve(hit ? { plan: d.companyPlan || hit.plan, code: hit.code, trial_start: hit.trial_start, status: d.companyStatus || hit.status || "trial", delete_after: d.deleteAfterIso || null }
+                                   : { plan: d.companyPlan || "trial", code: "main", trial_start: d.trialStartIso || null, status: d.companyStatus || "trial", delete_after: d.deleteAfterIso || null });
       },
       myProfile: function (id) {
         var u = me(); if (!u || u.id !== id) return Promise.resolve(null);

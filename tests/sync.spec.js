@@ -131,6 +131,22 @@ var PIX = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBw
     assert.ok((await p.textContent("#grid")).indexOf("YESORA") >= 0, "search by job number failed");
   });
 
+  await step("labels page follows the language: English form, English label text", async function () {
+    await p.evaluate(function () { localStorage.setItem("granite.lang", "en"); });
+    try {
+      await p.goto(B + "labels.html"); await p.waitForSelector("#name");
+      var body = await p.evaluate(function () { return document.querySelector(".wrap").innerText + " " + [].map.call(document.querySelectorAll("input,option"), function (e) { return (e.placeholder || "") + " " + (e.textContent || ""); }).join(" "); });
+      assert.ok(!/[А-Яа-яЁё]{3,}/.test(body), "Russian text on the English labels page: " + (body.match(/[^\n]{0,40}[А-Яа-яЁё]{3,}[^\n]{0,40}/) || [""])[0]);
+      assert.ok(/Print/.test(await p.textContent("#print")) && /Generate/.test(await p.textContent("#make")), "buttons not translated");
+      await p.fill("#name", "Calacatta"); await p.fill("#cell", "B-02"); await p.fill("#job", "77"); await p.click("#make");
+      await p.waitForSelector("#sheet .label[data-payload]", { timeout: 5000 });
+      var t = await p.textContent("#sheet .label");
+      assert.ok(/Cell B-02/.test(t) && /Job 77/.test(t), "label text not translated: " + t);
+    } finally {
+      await p.evaluate(function () { localStorage.setItem("granite.lang", "ru"); });
+    }
+  });
+
   await step("office forms: arrow Down/Up moves between fields (labels page and piece card)", async function () {
     await p.goto(B + "labels.html"); await p.waitForSelector("#name");
     async function at() { return p.evaluate(function () { return document.activeElement && document.activeElement.id; }); }

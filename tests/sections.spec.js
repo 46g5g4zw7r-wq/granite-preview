@@ -245,6 +245,42 @@ async function step(n, f) { try { await f(); results.push("PASS " + n); } catch 
     });
   }
 
+    await step("prices say USD; cancelled subscriber is not promised $1 again; failed payment asks to update the card", async function () {
+      async function setCo(status, delDays) {
+        await p.evaluate(function (a) {
+          var st = a[0], d = JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); d.companyStatus = st;
+          if (a[1]) d.deleteAfterIso = new Date(Date.now() + a[1] * 86400000 - 3600000).toISOString(); else delete d.deleteAfterIso; Object.keys(d.profiles).forEach(function (k) { d.profiles[k].company_id = "co-1"; });
+          Storage.prototype.setItem.call(localStorage, "__fakeDB", JSON.stringify(d));
+          localStorage.setItem("granite.lang", "en"); localStorage.setItem("granite.trialStart", String(Date.now() - 400 * 86400000)); localStorage.removeItem("granite.trialSrv");
+        }, [status, delDays || 0]);
+        await p.goto(B + "app.html?s=admin"); await p.waitForTimeout(700); await p.goto(B + "app.html?s=admin"); await p.waitForTimeout(700);
+      }
+      try {
+      await setCo("trial");
+      assert.ok(/\$149 USD/.test(await p.textContent("#payText")), "trial-over text has no USD: " + await p.textContent("#payText"));
+      await setCo("canceled");
+      var ct = await p.textContent("#payText") + " " + await p.textContent("#payBtn") + " " + await p.textContent("#payTitle");
+      assert.ok(!/\$1\b/.test(ct), "cancelled subscriber is offered $1 again: " + ct);
+      assert.ok(/149 USD/.test(ct), "renewal price missing: " + ct);
+      assert.ok(await p.isHidden("#delBar"), "no deletion date yet — no red banner");
+      await setCo("canceled", 12);
+      assert.ok(await p.isVisible("#delBar"), "red deletion banner missing");
+      var del = await p.textContent("#delBar");
+      assert.ok(/12 day/.test(del) && /deleted/i.test(del), "deletion banner text: " + del);
+      assert.ok(/deleted/i.test(await p.textContent("#payText")), "pay screen should warn about deletion: " + await p.textContent("#payText"));
+      await setCo("past_due");
+      var dt = await p.textContent("#payTitle") + " " + await p.textContent("#payBtn");
+      assert.ok(/card/i.test(dt), "failed payment should ask to update the card: " + dt);
+      } finally {
+      await p.evaluate(function () {
+        var d = JSON.parse(Storage.prototype.getItem.call(localStorage, "__fakeDB")); delete d.companyStatus; delete d.deleteAfterIso; Object.keys(d.profiles).forEach(function (k) { delete d.profiles[k].company_id; });
+        Storage.prototype.setItem.call(localStorage, "__fakeDB", JSON.stringify(d));
+        localStorage.removeItem("granite.coStatus"); localStorage.removeItem("granite.deleteAt"); localStorage.setItem("granite.trialStart", String(Date.now())); localStorage.setItem("granite.lang", "ru");
+      });
+      await p.goto(B + "app.html?s=admin"); await p.waitForTimeout(500);
+      }
+    });
+
   if (!ONLY_HOME) {
     await step("staff tab and view share one name; messages follow the language", async function () {
       await p.goto(B + "app.html?s=admin"); await p.waitForTimeout(300);

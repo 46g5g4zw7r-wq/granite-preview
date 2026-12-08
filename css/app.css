@@ -122,6 +122,7 @@ html.sec-shop #tabs,html.sec-shop .toolbar .btn,html.sec-shop #printBtn,html.sec
 html.sec-office #scan,html.sec-office #camBtn,html.sec-office #galBtn,html.sec-office #measureBtn,html.sec-office #liveScan,html.sec-office #iScan,html.sec-office #iMeasure{display:none!important}
 .trial{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;padding:8px 14px;background:#f6ecd8;color:#5b4520;font-size:.9rem;border-bottom:1px solid #e2cfa4}
 .trial[hidden]{display:none}
+.trial.del{background:#c62828;color:#fff;border-bottom-color:#8e1b1b;font-weight:600}
 html[data-theme="dark"] .trial{background:#2c2618;color:#f1dfb6;border-color:#4a3e25}
 html.trial-over #add,html.trial-over #itemForm,html.trial-over #scan,html.trial-over #shopAdd,html.trial-over #shopMeasure,html.trial-over #shopScan,html.trial-over .card .actions{display:none!important}
 .payscreen{position:fixed;inset:0;z-index:150;background:rgba(10,10,12,.7);display:flex;align-items:center;justify-content:center;padding:20px}

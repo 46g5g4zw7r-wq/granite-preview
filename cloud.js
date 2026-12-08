@@ -92,7 +92,19 @@
   function photoDir(profile) { return profile && profile.company_id ? profile.company_id + "/items" : "items"; }
   function withCompany(row) { if (profile && profile.company_id) row.company_id = profile.company_id; return row; }
 
-  var pure = { photoDir: photoDir, stable: stable, hash: hash, diffItems: diffItems, newLogEntries: newLogEntries, orderLog: orderLog,
+  // Отказ сервера при регистрации → код, который страница переводит на язык пользователя
+  function signupReason(message, status) {
+    var m = String(message || ""), st = status || 0;
+    if (/Одноразов|disposable/i.test(m)) return "disposable";
+    if (/слишком много аккаунтов|too many accounts/i.test(m)) return "rate";
+    if (/rate|limit|seconds/i.test(m)) return "rate";
+    if (/captcha/i.test(m)) return "captcha";
+    if (/password/i.test(m)) return "short";
+    if (/already|registered|exists/i.test(m)) return "taken";
+    if (st >= 400 && st < 500 && m) return "server";
+    return "net";
+  }
+  var pure = { signupReason: signupReason, photoDir: photoDir, stable: stable, hash: hash, diffItems: diffItems, newLogEntries: newLogEntries, orderLog: orderLog,
     staffRows: staffRows, toServerItem: toServerItem, photoPath: photoPath, photosToRemove: photosToRemove, orphanPhotos: orphanPhotos };
   pure.migrateLocal = function (l, sr) { return migrateLocal(l, sr); };
 
@@ -123,15 +135,33 @@
         return sb.auth.signUp(o).then(function (r) {
           if (!r.error) return { ok: true };
           var m = String(r.error.message || "");
-          return { ok: false, reason: /rate|limit|seconds/i.test(m) ? "rate" : /captcha/i.test(m) ? "captcha" : /password/i.test(m) ? "short" : "net" };
+          var reason = signupReason(m, r.error.status);
+          return { ok: false, reason: reason, message: m };
         });
       },
       rpc: function (name, args) { return sb.rpc(name, args || {}).then(ok); },
+      // Серверная функция (оплата, кабинет Stripe): с токеном входящего пользователя; ошибка — с полем error
+      callFunction: function (name, body) {
+        return sb.auth.getSession().then(function (r) {
+          var t = r.data && r.data.session ? r.data.session.access_token : "";
+          if (!t) throw new Error("login");
+          return fetch(CONFIG.url + "/functions/v1/" + name, {
+            method: "POST",
+            headers: { apikey: CONFIG.key, authorization: "Bearer " + t, "content-type": "application/json" },
+            body: JSON.stringify(body || {})
+          }).then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (j) {
+              if (!res.ok) throw new Error((j && j.error) || "http " + res.status);
+              return j;
+            });
+          });
+        });
+      },
       myProfile: function (id) { return sb.from("profiles").select("*").eq("id", id).maybeSingle().then(ok); },
       // Тариф компании (trial / free / paid): только чтение, меняет владелец сервиса в базе
       companyPlan: function (id) { return sb.from("companies").select("plan").eq("id", id).maybeSingle().then(ok).then(function (r) { return (r && r.plan) || "trial"; }); },
       // Компания целиком: тариф, код для QR-входа и начало пробного периода (с сервера, из браузера не меняется)
-      companyInfo: function (id) { return sb.from("companies").select("plan,code,trial_start").eq("id", id).maybeSingle().then(ok); },
+      companyInfo: function (id) { return sb.from("companies").select("plan,code,trial_start,status,delete_after").eq("id", id).maybeSingle().then(ok); },
       profiles: function () { return sb.from("profiles").select("*").then(ok); },
       pullItems: function () { return sb.from("items").select("code,data,deleted").then(ok); },
       pullLogs: function (key) {
@@ -432,6 +462,9 @@
         if (lsGet("granite.plan") !== pl) { lsPut("granite.plan", pl); changed = true; }
         if (ts && lsGet("granite.trialSrv") !== ts) { lsPut("granite.trialSrv", ts); changed = true; }
         if (c.code && lsGet("granite.co") !== c.code) { lsPut("granite.co", c.code); changed = true; }
+        if (c.status && lsGet("granite.coStatus") !== c.status) { lsPut("granite.coStatus", c.status); changed = true; }
+        var da = c.delete_after ? String(Date.parse(c.delete_after) || "") : "";
+        if ((lsGet("granite.deleteAt") || "") !== da) { lsPut("granite.deleteAt", da || null); changed = true; }
         if (changed) emit({ plan: true });
       }, function () {});
       else if (p.company_id && b.companyPlan) b.companyPlan(p.company_id).then(function (pl) {

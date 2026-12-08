@@ -4,6 +4,16 @@ var P = require("../cloud.js").pure;
 var tests = [];
 function test(name, fn) { tests.push([name, fn]); }
 
+test("signupReason: server refusals become codes the page translates (no Russian text for other languages)", function () {
+  assert.strictEqual(P.signupReason("Одноразовые адреса почты не принимаются. Укажите обычный e-mail.", 400), "disposable");
+  assert.strictEqual(P.signupReason("С этого адреса сегодня создано слишком много аккаунтов. Попробуйте завтра.", 400), "rate");
+  assert.strictEqual(P.signupReason("email rate limit exceeded", 429), "rate");
+  assert.strictEqual(P.signupReason("captcha protection: request disallowed", 400), "captcha");
+  assert.strictEqual(P.signupReason("Password should be at least 8 characters", 422), "short");
+  assert.strictEqual(P.signupReason("User already registered", 422), "taken");
+  assert.strictEqual(P.signupReason("Some other refusal", 400), "server");
+  assert.strictEqual(P.signupReason("Failed to fetch", 0), "net");
+});
 test("stable: key order does not matter, undefined dropped", function () {
   assert.strictEqual(P.stable({ b: 1, a: [1, { d: 2, c: undefined }] }), P.stable({ a: [1, { d: 2 }], b: 1 }));
 });

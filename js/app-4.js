@@ -1810,29 +1810,29 @@
           addBtn: "Добавить сотрудника", del: "Удалить", reset: "Сбросить пароль", resetLabel: "Новый временный пароль для {n} (от 8 символов)", resetMsg: "Новый временный пароль для {n} сохранён. Передайте его сотруднику: при входе он придумает свой.", resetOk: "Сохранить", empty: "Пока никого. Добавьте сотрудника: он войдёт по логину и временному паролю и сразу придумает свой.",
           eEmail: "Логин: латинские буквы, цифры, точка — от 2 символов.", eExists: "Такой логин уже занят. Добавьте цифру, например ivan2.", eShort: "Временный пароль — не меньше 8 символов.", eName: "Введите имя.", added: "Добавлен: {n}. Передайте ему логин и временный пароль.",
           proto: "Сотрудники входят с любого телефона или компьютера: логин и временный пароль, при первом входе они задают свой. Логин подставляется из имени — можно поправить.", eNet: "Нет связи с сервером. Попробуйте ещё раз.",
-          trial: "Бесплатно: осталось {d} дн. Затем первый месяц — всего $1", trialEnd: "14 бесплатных дней закончились", more: "Нужно больше времени", moreTip: "Продление на месяц — после 50 кусков на складе", pay: "Первый месяц за $1",
-          payTitle: "14 бесплатных дней закончились", payText: "Все данные сохранены. Продолжайте работать: первый месяц — всего $1, потом обычная цена подписки.", payNote: "Онлайн-оплата скоро появится. Пока напишите в поддержку — подключим вручную.", close: "Закрыть", extended: "Пробный период продлён на месяц." },
+          trial: "Бесплатно: осталось {d} дн. Затем первый месяц — всего $1, потом $149 USD в месяц (первые 10 клиентов — $99 USD в месяц навсегда)", trialEnd: "14 бесплатных дней закончились", more: "Нужно больше времени", moreTip: "Продление на месяц — после 50 кусков на складе", pay: "Первый месяц за $1",
+          payTitle: "14 бесплатных дней закончились", payText: "Все данные сохранены. Продолжайте работать: первый месяц — всего $1, потом $149 USD в месяц (первые 10 клиентов — $99 USD в месяц навсегда).", payNote: "Не получилось открыть оплату. Попробуйте ещё раз или напишите в поддержку.", close: "Закрыть", extended: "Пробный период продлён на месяц.", subTxt: "Подписка активна. Карта, счета и отмена — в кабинете оплаты.", manage: "Управлять подпиской", manageErr: "Не получилось открыть кабинет оплаты. Напишите в поддержку.", endTitle: "Подписка закончилась", endText: "Все данные сохранены. Чтобы продолжить, возобновите подписку: $149 USD в месяц (первые 10 клиентов — $99 USD).", endBtn: "Возобновить подписку", dueTitle: "Не получилось списать оплату", dueText: "Все данные сохранены. Обновите карту в кабинете оплаты — и работа продолжится.", dueBtn: "Обновить карту", delTxt: "Без подписки все данные компании будут удалены навсегда через {d} дн. ({date}). Оплатите подписку, чтобы их сохранить.", payDel: "Без оплаты данные будут удалены навсегда {date}." },
     fr: { office: "Bureau", shop: "Atelier", admin: "Admin", scan: "📷 Scanner le QR", add: "+ Ajouter une pièce", measure: "📐 Photographier et mesurer", work: "✅ Pointage du travail",
           staffTitle: "Employés", name: "Nom", email: "Identifiant", section: "Section", position: "Poste", shift: "Équipe", tempPw: "Mot de passe temporaire (8 car. min.)",
           addBtn: "Ajouter l’employé", del: "Supprimer", reset: "Réinitialiser", resetLabel: "Nouveau mot de passe temporaire pour {n} (8 car. min.)", resetMsg: "Nouveau mot de passe temporaire pour {n} enregistré. Donnez-le à l’employé : il choisira le sien à la connexion.", resetOk: "Enregistrer", empty: "Personne pour l’instant. Ajoutez un employé : il se connecte avec son identifiant et le mot de passe temporaire, puis choisit le sien.",
           eEmail: "Identifiant : lettres latines, chiffres, point — 2 caractères min.", eExists: "Cet identifiant est déjà pris. Ajoutez un chiffre, par ex. ivan2.", eShort: "Mot de passe temporaire : 8 caractères minimum.", eName: "Saisissez le nom.", added: "Ajouté : {n}. Donnez-lui l’identifiant et le mot de passe temporaire.",
           proto: "Les employés se connectent depuis n’importe quel téléphone ou ordinateur : identifiant et mot de passe temporaire, puis le leur à la première connexion. L’identifiant est proposé à partir du nom.", eNet: "Pas de connexion au serveur. Réessayez.",
-          trial: "Gratuit : encore {d} j. Ensuite, le premier mois pour seulement 1 $", trialEnd: "Les 14 jours gratuits sont terminés", more: "Besoin de plus de temps", moreTip: "Prolongation d’un mois après 50 pièces en stock", pay: "Premier mois à 1 $",
-          payTitle: "Les 14 jours gratuits sont terminés", payText: "Toutes vos données sont conservées. Continuez : le premier mois coûte seulement 1 $, puis le prix normal de l’abonnement.", payNote: "Le paiement en ligne arrive bientôt. En attendant, écrivez au soutien — nous activerons votre compte manuellement.", close: "Fermer", extended: "Période d’essai prolongée d’un mois." },
+          trial: "Gratuit : encore {d} j. Ensuite, le premier mois pour seulement 1 $, puis 149 $ US par mois (10 premiers clients : 99 $ US par mois à vie)", trialEnd: "Les 14 jours gratuits sont terminés", more: "Besoin de plus de temps", moreTip: "Prolongation d’un mois après 50 pièces en stock", pay: "Premier mois à 1 $",
+          payTitle: "Les 14 jours gratuits sont terminés", payText: "Toutes vos données sont conservées. Continuez : le premier mois coûte seulement 1 $, puis 149 $ US par mois (les 10 premiers clients paient 99 $ US par mois à vie).", payNote: "Impossible d’ouvrir le paiement. Réessayez ou écrivez au soutien.", close: "Fermer", extended: "Période d’essai prolongée d’un mois.", subTxt: "Abonnement actif. Carte, factures et résiliation — dans l’espace de paiement.", manage: "Gérer l’abonnement", manageErr: "Impossible d’ouvrir l’espace de paiement. Écrivez au soutien.", endTitle: "Votre abonnement est terminé", endText: "Toutes vos données sont conservées. Pour continuer, renouvelez l’abonnement : 149 $ US par mois (10 premiers clients : 99 $ US).", endBtn: "Renouveler l’abonnement", dueTitle: "Le paiement n’a pas abouti", dueText: "Toutes vos données sont conservées. Mettez à jour votre carte dans l’espace de paiement pour continuer.", dueBtn: "Mettre à jour la carte", delTxt: "Sans abonnement, toutes les données de l’entreprise seront supprimées définitivement dans {d} jour(s) ({date}). Abonnez-vous pour les conserver.", payDel: "Sans paiement, les données seront supprimées définitivement le {date}." },
     en: { office: "Office", shop: "Shop floor", admin: "Admin", scan: "📷 Scan QR", add: "+ Add piece", measure: "📐 Take photo and measure", work: "✅ Work check-in",
           staffTitle: "Staff", name: "Name", email: "Login", section: "Section", position: "Position", shift: "Shift", tempPw: "Temporary password (8+ characters)",
           addBtn: "Add employee", del: "Delete", reset: "Reset password", resetLabel: "New temporary password for {n} (8+ characters)", resetMsg: "New temporary password for {n} saved. Give it to the employee: they choose their own at sign-in.", resetOk: "Save", empty: "Nobody yet. Add an employee: they sign in with their login and the temporary password, then choose their own.",
           eEmail: "Login: Latin letters, digits, dot — at least 2 characters.", eExists: "This login is taken. Add a digit, e.g. ivan2.", eShort: "Temporary password: at least 8 characters.", eName: "Enter the name.", added: "Added: {n}. Give them the login and temporary password.",
           proto: "Staff sign in from any phone or computer: login and temporary password, then they set their own on first sign-in. The login is suggested from the name.", eNet: "No connection to the server. Try again.",
-          trial: "Free: {d} days left. Then your first month is just $1", trialEnd: "Your 14 free days are over", more: "Need more time", moreTip: "One-month extension after 50 pieces in stock", pay: "First month for $1",
-          payTitle: "Your 14 free days are over", payText: "All your data is kept. Keep going: your first month is just $1, then the regular subscription price.", payNote: "Online payment is coming soon. Until then, write to support and we will switch you on manually.", close: "Close", extended: "Free trial extended by one month." },
+          trial: "Free: {d} days left. Then your first month is just $1, then $149 USD a month (first 10 clients: $99 USD a month for life)", trialEnd: "Your 14 free days are over", more: "Need more time", moreTip: "One-month extension after 50 pieces in stock", pay: "First month for $1",
+          payTitle: "Your 14 free days are over", payText: "All your data is kept. Keep going: your first month is just $1, then $149 USD a month (the first 10 clients pay $99 USD a month for life).", payNote: "Could not open payment. Try again or write to support.", close: "Close", extended: "Free trial extended by one month.", subTxt: "Subscription is active. Card, invoices and cancellation are in the billing portal.", manage: "Manage subscription", manageErr: "Could not open the billing portal. Write to support.", endTitle: "Your subscription has ended", endText: "All your data is kept. To keep working, renew your subscription: $149 USD a month (first 10 clients: $99 USD).", endBtn: "Renew subscription", dueTitle: "Your payment didn’t go through", dueText: "All your data is kept. Update your card in the billing portal and you can keep working.", dueBtn: "Update card", delTxt: "Without a subscription, all company data will be permanently deleted in {d} day(s) ({date}). Subscribe to keep it.", payDel: "Without payment, your data will be permanently deleted on {date}." },
     es: { office: "Oficina", shop: "Taller", admin: "Admin", scan: "📷 Escanear QR", add: "+ Añadir pieza", measure: "📐 Fotografiar y medir", work: "✅ Registro de trabajo",
           staffTitle: "Empleados", name: "Nombre", email: "Usuario", section: "Sección", position: "Puesto", shift: "Turno", tempPw: "Contraseña temporal (mín. 8 caracteres)",
           addBtn: "Añadir empleado", del: "Eliminar", reset: "Restablecer", resetLabel: "Contraseña temporal nueva para {n} (mín. 8 caracteres)", resetMsg: "Contraseña temporal nueva para {n} guardada. Désela al empleado: elegirá la suya al entrar.", resetOk: "Guardar", empty: "Todavía no hay nadie. Añada un empleado: entra con su usuario y la contraseña temporal y luego elige la suya.",
           eEmail: "Usuario: letras latinas, cifras, punto — mín. 2 caracteres.", eExists: "Ese usuario ya existe. Añada una cifra, p. ej. ivan2.", eShort: "Contraseña temporal: mínimo 8 caracteres.", eName: "Introduzca el nombre.", added: "Añadido: {n}. Dele el usuario y la contraseña temporal.",
           proto: "Los empleados entran desde cualquier teléfono u ordenador: usuario y contraseña temporal, y en el primer acceso eligen la suya. El usuario se propone a partir del nombre.", eNet: "Sin conexión con el servidor. Inténtelo de nuevo.",
-          trial: "Gratis: quedan {d} días. Después, el primer mes por solo 1 $", trialEnd: "Terminaron sus 14 días gratis", more: "Necesito más tiempo", moreTip: "Prórroga de un mes con 50 piezas en el almacén", pay: "Primer mes por 1 $",
-          payTitle: "Terminaron sus 14 días gratis", payText: "Todos sus datos se conservan. Siga trabajando: el primer mes cuesta solo 1 $, luego el precio normal de la suscripción.", payNote: "El pago en línea llegará pronto. Mientras tanto, escriba a soporte y lo activaremos manualmente.", close: "Cerrar", extended: "Periodo de prueba prorrogado un mes." }
+          trial: "Gratis: quedan {d} días. Después, el primer mes por solo 1 $, luego 149 USD al mes (primeros 10 clientes: 99 USD al mes de por vida)", trialEnd: "Terminaron sus 14 días gratis", more: "Necesito más tiempo", moreTip: "Prórroga de un mes con 50 piezas en el almacén", pay: "Primer mes por 1 $",
+          payTitle: "Terminaron sus 14 días gratis", payText: "Todos sus datos se conservan. Siga trabajando: el primer mes cuesta solo 1 $, luego 149 USD al mes (los primeros 10 clientes pagan 99 USD al mes de por vida).", payNote: "No se pudo abrir el pago. Inténtelo de nuevo o escriba a soporte.", close: "Cerrar", extended: "Periodo de prueba prorrogado un mes.", subTxt: "Suscripción activa. Tarjeta, facturas y cancelación están en el portal de pago.", manage: "Gestionar suscripción", manageErr: "No se pudo abrir el portal de pago. Escriba a soporte.", endTitle: "Su suscripción terminó", endText: "Todos sus datos se conservan. Para seguir, renueve la suscripción: 149 USD al mes (primeros 10 clientes: 99 USD).", endBtn: "Renovar suscripción", dueTitle: "No se pudo cobrar el pago", dueText: "Todos sus datos se conservan. Actualice su tarjeta en el portal de pago para seguir trabajando.", dueBtn: "Actualizar tarjeta", delTxt: "Sin suscripción, todos los datos de la empresa se eliminarán de forma permanente en {d} día(s) ({date}). Suscríbase para conservarlos.", payDel: "Sin pago, los datos se eliminarán de forma permanente el {date}." }
   };
   function ST() { return SECT_T[lang] || SECT_T.ru; }
   var staffMsg = null; // {key, n} — переводится при смене языка
@@ -1985,6 +1985,8 @@
   // free и paid — без пробного периода и без блокировки.
   var TRIAL_START = "granite.trialStart", TRIAL_EXT = "granite.trialExt", TRIAL_DAYS = 14, DAY = 86400000, payShown = false;
   function companyPlan() { try { return localStorage.getItem("granite.plan") || "trial"; } catch (e) { return "trial"; } }
+  // Статус подписки с сервера: canceled — подписка была и закончилась (без «$1» второй раз), past_due — не прошла оплата
+  function companyStatus() { try { return localStorage.getItem("granite.coStatus") || "trial"; } catch (e) { return "trial"; } }
   function trialDaysLeft() {
     if (companyPlan() !== "trial") return Infinity;
     // Начало пробного периода — с сервера (companies.trial_start, из браузера не меняется); пока не пришло — старая локальная дата
@@ -1996,21 +1998,34 @@
   function renderTrial() {
     var bar = document.getElementById("trialBar");
     var t = ST(), d = trialDaysLeft(), ext = false;
+    // Подписка закончилась или не прошла оплата — запись закрыта сервером, показываем это сразу, даже внутри 14 дней
+    var cst = companyStatus(), over = cst === "canceled" ? "end" : cst === "past_due" ? "due" : "";
+    if (over && d !== Infinity) d = 0;
     document.documentElement.classList.toggle("trial-over", d <= 0); // «только просмотр» во всех разделах
+    // Платящая компания: строка подписки с кнопкой кабинета Stripe (только админ)
+    var paid = SECTION === "admin" && companyPlan() === "paid";
+    document.getElementById("subBar").hidden = !paid;
+    if (paid) { document.getElementById("subTxt").textContent = t.subTxt; document.getElementById("manageSub").textContent = t.manage; }
     // Строка пробного периода и окно оплаты — только у админа; блокировка «только просмотр» остаётся везде
+    // Дата автоудаления (companies.delete_after): красная строка у админа, когда работа уже закрыта
+    var delAt = 0; try { delAt = parseInt(localStorage.getItem("granite.deleteAt"), 10) || 0; } catch (e) {}
+    var delBar = document.getElementById("delBar"), delOn = SECTION === "admin" && d !== Infinity && d <= 0 && delAt > 0;
+    var delDate = delAt ? new Date(delAt).toLocaleDateString(lang === "ru" ? "ru-RU" : lang === "fr" ? "fr-CA" : lang === "es" ? "es-ES" : "en-CA", { day: "numeric", month: "long", year: "numeric" }) : "";
+    delBar.hidden = !delOn;
+    if (delOn) delBar.textContent = t.delTxt.replace("{d}", Math.max(1, Math.ceil((delAt - Date.now()) / DAY))).replace("{date}", delDate);
     if (SECTION !== "admin" || d === Infinity) { bar.hidden = true; if (d === Infinity) document.getElementById("payScreen").hidden = true; return; }
     if (d <= 0 && !payShown) { payShown = true; document.getElementById("payScreen").hidden = false; }
     try { ext = localStorage.getItem(TRIAL_EXT) === "1"; } catch (e) {}
     bar.hidden = false;
-    document.getElementById("trialTxt").textContent = d > 0 ? t.trial.replace("{d}", d) : t.trialEnd;
+    document.getElementById("trialTxt").textContent = over ? t[over + "Title"] : d > 0 ? t.trial.replace("{d}", d) : t.trialEnd;
     var more = document.getElementById("trialMore");
     more.textContent = t.more; more.title = t.moreTip;
     more.hidden = true; // продление «+месяц за 50 кусков» заменено предложением «первый месяц за $1»
-    document.getElementById("trialPay").textContent = t.pay;
+    document.getElementById("trialPay").textContent = over ? t[over + "Btn"] : t.pay;
     document.documentElement.classList.toggle("trial-over", d <= 0);
-    document.getElementById("payTitle").textContent = t.payTitle;
-    document.getElementById("payText").textContent = t.payText;
-    document.getElementById("payBtn").textContent = t.pay;
+    document.getElementById("payTitle").textContent = over ? t[over + "Title"] : t.payTitle;
+    document.getElementById("payText").textContent = (over ? t[over + "Text"] : t.payText) + (delOn ? " " + t.payDel.replace("{date}", delDate) : "");
+    document.getElementById("payBtn").textContent = over ? t[over + "Btn"] : t.pay;
     document.getElementById("payClose").textContent = t.close;
     document.getElementById("payNote").textContent = payNoteOn ? t.payNote : "";
   }
@@ -2023,7 +2038,35 @@
     payNoteOn = false; document.getElementById("payNote").textContent = ""; document.getElementById("payScreen").hidden = false;
   });
   var payNoteOn = false;
-  document.getElementById("payBtn").addEventListener("click", function () { payNoteOn = true; document.getElementById("payNote").textContent = ST().payNote; });
+  // Серверные функции Stripe: оплата и кабинет. Ошибка — текст под кнопкой, без перехода.
+  function billingCall(name) {
+    var b = window.SlabCloud && window.SlabCloud.backend();
+    if (!b || !b.callFunction) return Promise.reject(new Error("offline"));
+    return b.callFunction(name);
+  }
+  document.getElementById("payBtn").addEventListener("click", function () {
+    var btn = this; btn.disabled = true;
+    billingCall("stripe-checkout").then(function (j) { location.href = j.url; }).catch(function (err) {
+      // Подписка уже активна — показываем кабинет оплаты вместо новой подписки
+      if (err && err.message === "already active") return openPortal(btn);
+      btn.disabled = false; payNoteOn = true; document.getElementById("payNote").textContent = ST().payNote;
+    });
+  });
+  function openPortal(btn) {
+    billingCall("stripe-portal").then(function (j) { location.href = j.url; }).catch(function () {
+      if (btn) btn.disabled = false;
+      document.getElementById("subTxt").textContent = ST().manageErr;
+      document.getElementById("subBar").hidden = false;
+    });
+  }
+  document.getElementById("manageSub").addEventListener("click", function () {
+    var btn = this; btn.disabled = true; openPortal(btn);
+  });
+  // Возврат со страницы оплаты Stripe: вебхук обновляет тариф в базе с небольшой задержкой — перечитаем данные
+  if (/[?&]billing=ok\b/.test(location.search)) {
+    try { history.replaceState(null, "", location.pathname); } catch (e) {}
+    setTimeout(function () { location.reload(); }, 4000);
+  }
   document.getElementById("payClose").addEventListener("click", function () { document.getElementById("payScreen").hidden = true; });
 
   /* ---------- Цех: свои счётчики и список работ; «Добавить кусок» — только с галочкой от админа ---------- */

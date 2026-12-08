@@ -341,19 +341,19 @@
   };
   // Регистрация компании и код компании для входа сотрудников
   var SU = {
-    ru: { coCode: "Код компании (с QR-листка)", signupLink: "Новая компания? Создать — 14 дней бесплатно", title: "Регистрация компании",
+    ru: { coCode: "Код компании (с QR-листка)", signupLink: "Новая компания? Создать — 14 дней бесплатно", newCo: "＋ Создать новую компанию — 14 дней бесплатно", taken: "Этот e-mail уже зарегистрирован. Войдите или нажмите «Забыли пароль?».", disposable: "Одноразовые адреса почты не принимаются. Укажите обычный рабочий e-mail.", title: "Регистрация компании",
           coName: "Название компании", submit: "Создать компанию", note: "Вы станете администратором. Мы пришлём письмо: нажмите ссылку в нём, потом войдите здесь с этим e-mail и паролем.",
           sent: "Готово! Письмо отправлено на {e}. Откройте его и нажмите ссылку, затем войдите. Нет письма — проверьте «Спам».", nameBad: "Введите название компании (от 2 символов).",
           rate: "Слишком много попыток. Подождите минуту и попробуйте снова.", confirmed: "E-mail подтверждён. Войдите с вашим e-mail и паролем — компания создастся сама.", codeBad: "Код компании: только латинские буквы, цифры и дефис." },
-    fr: { coCode: "Code de l’entreprise (sur la feuille QR)", signupLink: "Nouvelle entreprise ? Créer — 14 jours gratuits", title: "Inscription de l’entreprise",
+    fr: { coCode: "Code de l’entreprise (sur la feuille QR)", signupLink: "Nouvelle entreprise ? Créer — 14 jours gratuits", newCo: "＋ Créer une nouvelle entreprise — 14 jours gratuits", taken: "Cet e-mail est déjà inscrit. Connectez-vous ou cliquez sur « Mot de passe oublié ? ».", disposable: "Les adresses e-mail jetables ne sont pas acceptées. Indiquez une adresse e-mail habituelle.", title: "Inscription de l’entreprise",
           coName: "Nom de l’entreprise", submit: "Créer l’entreprise", note: "Vous serez l’administrateur. Nous vous enverrons un e-mail : cliquez sur le lien, puis connectez-vous ici avec cet e-mail et ce mot de passe.",
           sent: "C’est fait ! E-mail envoyé à {e}. Ouvrez-le et cliquez sur le lien, puis connectez-vous. Rien reçu ? Vérifiez les indésirables.", nameBad: "Saisissez le nom de l’entreprise (2 caractères minimum).",
           rate: "Trop de tentatives. Attendez une minute et réessayez.", confirmed: "E-mail confirmé. Connectez-vous avec votre e-mail et votre mot de passe : l’entreprise sera créée automatiquement.", codeBad: "Code de l’entreprise : lettres latines, chiffres et tiret uniquement." },
-    en: { coCode: "Company code (from the QR sheet)", signupLink: "New company? Create one — 14 days free", title: "Register your company",
+    en: { coCode: "Company code (from the QR sheet)", signupLink: "New company? Create one — 14 days free", newCo: "＋ Create a new company — 14 days free", taken: "This e-mail is already registered. Sign in or press “Forgot password?”.", disposable: "Disposable e-mail addresses are not accepted. Use your regular work e-mail.", title: "Register your company",
           coName: "Company name", submit: "Create company", note: "You will be the administrator. We will send you an e-mail: click the link in it, then sign in here with this e-mail and password.",
           sent: "Done! We sent an e-mail to {e}. Open it and click the link, then sign in. Nothing there? Check your spam folder.", nameBad: "Enter the company name (at least 2 characters).",
           rate: "Too many attempts. Wait a minute and try again.", confirmed: "E-mail confirmed. Sign in with your e-mail and password — your company will be created automatically.", codeBad: "Company code: Latin letters, digits and dashes only." },
-    es: { coCode: "Código de la empresa (de la hoja QR)", signupLink: "¿Empresa nueva? Créela: 14 días gratis", title: "Registro de la empresa",
+    es: { coCode: "Código de la empresa (de la hoja QR)", signupLink: "¿Empresa nueva? Créela: 14 días gratis", newCo: "＋ Crear una empresa nueva — 14 días gratis", taken: "Este e-mail ya está registrado. Entre o pulse «¿Olvidó la contraseña?».", disposable: "No se aceptan direcciones de correo desechables. Use su e-mail habitual.", title: "Registro de la empresa",
           coName: "Nombre de la empresa", submit: "Crear empresa", note: "Usted será el administrador. Le enviaremos un correo: pulse el enlace y luego entre aquí con este e-mail y contraseña.",
           sent: "¡Listo! Enviamos un correo a {e}. Ábralo y pulse el enlace; luego entre. ¿No llegó? Revise el spam.", nameBad: "Escriba el nombre de la empresa (mínimo 2 caracteres).",
           rate: "Demasiados intentos. Espere un minuto e inténtelo de nuevo.", confirmed: "E-mail confirmado. Entre con su e-mail y contraseña: la empresa se creará sola.", codeBad: "Código de la empresa: solo letras latinas, números y guion." }
@@ -393,7 +393,7 @@
     $("emailLabel").textContent = cur.section === "admin" ? (L.emailAdmin || "E-mail") : L.email;
     $("forgotBtn").textContent = L.forgot || "Забыли пароль?";
     $("modeNote").textContent = cur.mode === "setAdmin" ? T.firstAdmin : cur.mode === "change" ? T.mustChange : cur.mode === "signup" ? U().note : cur.confirmed ? U().confirmed : "";
-    $("coCodeLabel").textContent = U().coCode; $("coNameLabel").textContent = U().coName; $("signupBtn").textContent = U().signupLink;
+    $("coCodeLabel").textContent = U().coCode; $("coNameLabel").textContent = U().coName; $("signupBtn").textContent = U().signupLink; $("goSignup").textContent = U().newCo;
     if (cur.mode === "signup") { $("loginTitle").textContent = U().title; submitBtn.textContent = U().submit; }
     errEl.textContent = cur.notice || "";
   }
@@ -439,6 +439,7 @@
   $("goOffice").addEventListener("click", function () { openLogin("office"); });
   $("goAdmin").addEventListener("click", function () { openLogin("admin"); });
   $("goShop").addEventListener("click", function () { openLogin("shop"); });
+  $("goSignup").addEventListener("click", function () { openLogin("admin"); cur.notice = ""; cur.confirmed = false; setMode("signup"); setTimeout(function () { $("coName").focus(); }, 80); });
   $("signupBtn").addEventListener("click", function () { cur.notice = ""; cur.confirmed = false; setMode("signup"); $("coName").focus(); });
   cancelBtn.addEventListener("click", closeLogin);
   document.addEventListener("keydown", function (e) {
@@ -493,7 +494,7 @@
       submitBtn.disabled = true; errEl.textContent = T.wait;
       A.signUp(cn, sm, pwInput.value).then(function (r) {
         submitBtn.disabled = false;
-        if (!r.ok) return fail(r.reason === "name" ? U().nameBad : r.reason === "email" ? L.emailBad : r.reason === "short" ? T.short : r.reason === "captcha" ? S().captcha : r.reason === "rate" ? U().rate : T.net);
+        if (!r.ok) return fail(r.reason === "name" ? U().nameBad : r.reason === "email" ? L.emailBad : r.reason === "short" ? T.short : r.reason === "captcha" ? S().captcha : r.reason === "rate" ? U().rate : r.reason === "disposable" ? (U().disposable || T.net) : r.reason === "taken" ? (U().taken || T.net) : (r.reason === "server" && r.message) ? r.message : T.net);
         ["pw", "pw2"].forEach(function (id) { $(id).value = ""; });
         cur.notice = U().sent.replace("{e}", sm);
         setMode("in");
@@ -618,7 +619,8 @@
     if (name) renderTitle(name, companyEl);
     applyLogin(currentLang);
   }
-  showCompany(getCompany());
+  // Название показываем только устройству с кодом компании; посетителю — просто SlabTrail
+  showCompany(window.SlabAuth && window.SlabAuth.companyCode && window.SlabAuth.companyCode() ? getCompany() : "");
   // Свежее название с сервера — одинаковое на всех телефонах и компьютерах
   var cloudB = window.SlabCloud && window.SlabCloud.backend();
   // Название показываем только устройствам своей компании (код из QR-кода входа или из входа админа);
