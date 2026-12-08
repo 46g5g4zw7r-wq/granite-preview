@@ -1,5 +1,5 @@
 (function () {
-  var PHOTOS = Array.apply(null, Array(27)).map(function (_, i) { return i + 1; }).map(function (n) { return "url(img/s" + n + ".jpg)"; });
+  var PHOTOS = Array.apply(null, Array(27)).map(function (_, i) { return i + 1; }).map(function (n) { return "url(img/s" + n + ".webp)"; });
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var space = document.getElementById("space");
   var band = document.getElementById("band");
@@ -97,7 +97,7 @@
     var front = el.querySelector(".face.front");
     // Картинка задана классом bg-sN (без style-атрибута в разметке); дальше скрипт работает со style
     var bg = /\bbg-(s\d+)\b/.exec(front.className);
-    if (bg && !front.style.backgroundImage) front.style.backgroundImage = "url(img/" + bg[1] + ".jpg)";
+    if (bg && !front.style.backgroundImage) front.style.backgroundImage = "url(img/" + bg[1] + ".webp)";
     back.style.backgroundImage = pickOther([front.style.backgroundImage]);
     makePlate(el, newParams());
   });
