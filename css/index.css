@@ -160,12 +160,12 @@ body.login-open .center{z-index:60}
 .captcha{margin:6px 0 0;display:flex;justify-content:center}
 .login [hidden],.sections[hidden]{display:none!important}
 .sections{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;pointer-events:auto}
-.sections .enter{min-width:120px}
-.newco-row{display:flex;justify-content:center;margin-top:16px;padding:0 16px;position:relative;z-index:3;pointer-events:none}
+.sections .enter{min-width:104px;font-size:.88rem;padding:9px 22px;background:rgba(20,16,10,.45);border:1px solid rgba(255,255,255,.35);box-shadow:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.newco-row{display:flex;justify-content:center;margin:4px 0 16px;padding:0 16px;position:relative;z-index:3;pointer-events:none}
 body.login-open .newco-row{display:none}
-.newco{max-width:100%;pointer-events:auto;font:inherit;font-weight:800;font-size:1.05rem;letter-spacing:.02em;color:#fff;background:rgba(20,16,10,.45);border:2px solid var(--gold);border-radius:999px;padding:13px 26px;cursor:pointer;box-shadow:0 12px 30px rgba(0,0,0,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);text-shadow:0 1px 2px rgba(0,0,0,.5);transition:transform .15s,background .15s}
-.newco:hover,.newco:focus-visible{background:rgba(168,127,58,.55);transform:translateY(-1px)}
-@media (max-width:640px){.newco{font-size:.98rem;padding:12px 18px}}
+.newco{max-width:100%;pointer-events:auto;font:inherit;font-weight:800;font-size:1.2rem;letter-spacing:.02em;color:#fff;background:linear-gradient(180deg,var(--gold),var(--gold-deep));border:1px solid var(--gold-deep);border-radius:999px;padding:16px 38px;cursor:pointer;box-shadow:0 14px 34px rgba(0,0,0,.45),0 0 0 4px rgba(212,170,90,.25),inset 0 1px 0 rgba(255,255,255,.25);text-shadow:0 1px 2px rgba(0,0,0,.35);transition:transform .15s,filter .15s}
+.newco:hover,.newco:focus-visible{filter:brightness(1.1);transform:translateY(-1px)}
+@media (max-width:640px){.newco{font-size:1.05rem;padding:14px 24px}}
 .note-mode{margin:0;font-size:.85rem;color:#f3dca8;min-height:0}
 .note-mode:empty{display:none}
 .linkbtn{font:inherit;font-size:.82rem;color:#e7dcc6;background:none;border:0;padding:4px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
